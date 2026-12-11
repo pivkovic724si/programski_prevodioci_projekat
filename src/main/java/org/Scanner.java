@@ -104,7 +104,7 @@ class Scanner {
                     identifier();
                 }
                 else{
-                    Lox.error(line, "Unexpected character '" + c + "'");
+                    OUAT.error(line, "Unexpected character '" + c + "'");
                 }
 
                 break;
@@ -140,7 +140,7 @@ class Scanner {
         }
 
         if(isAtEnd()){
-            Lox.error(line, "Unexpected end of string");
+            OUAT.error(line, "Unexpected end of string");
             return;
         }
 
