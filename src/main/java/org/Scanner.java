@@ -43,6 +43,7 @@ class Scanner {
         keywords.put("states",STATES);
         keywords.put("next",NEXT);
         keywords.put("prev",PREV);
+        keywords.put("var", VAR);
 
     }
 
