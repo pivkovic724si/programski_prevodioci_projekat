@@ -1,0 +1,6 @@
+var a = "lol";
+var b = 3;
+
+if b==3:
+text a;
+
