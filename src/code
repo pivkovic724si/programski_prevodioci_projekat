@@ -1,11 +1,11 @@
 
-var a = "lmao"
-var b = 4
+var a = "lmao" == "lmao"
+var b = 3
 
 if b == 3:
     text a
 else if b == 4:
-    text "four"
+    text b
 else:
     text "other"
 

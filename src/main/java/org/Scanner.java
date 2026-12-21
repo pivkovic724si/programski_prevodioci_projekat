@@ -30,10 +30,11 @@ class Scanner {
         keywords.put("else", ELSE);
         keywords.put("text", TEXT);
         keywords.put("choice", CHOICE);
-        keywords.put("inv", INVENTORY);
+        keywords.put("inventory", INVENTORY);
         keywords.put("stats", STATS);
         keywords.put("hp", HP);
         keywords.put("add", ADD);
+        keywords.put("remove", REMOVE);
         keywords.put("go", GO);
         keywords.put("has", HAS);
         keywords.put("start", START);

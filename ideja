@@ -1,22 +1,22 @@
 
-inventory: item1,item2
+inventory: item1,item2 //moze biti deklarisano u sceni i lokaciji, i itemi se dodaju putem komande add
 
 scene ime_scene:
 
-    states: ime_stanja = netacno, kidnapovan = netacno   //stanja koja koristimo kao neke uslove
+    states: ime_stanja = netacno, kidnapovan = netacno   //stanja koja koristimo kao neke uslove, moze biti deklarisano u sceni i lokaciji, i moze biti dodato na nju gde god sa states.add(ime_stanja,false)
 
     location lokacija1:
 
-        scenario merchant:   //npr, kupovina kod prodavca, te ime scenarija merchant
-            text ""Dobrodosli dobrodosli!" rece ni malo sumnjivi prodavac. Izgleda da ti nudi stvari za prodaju"
+        scenario merchant:                                                      //npr, kupovina kod prodavca, te ime scenarija merchant
+            text ""Dobrodosli dobrodosli!" rece ni malo sumnjivi prodavac. Izgleda da ti nudi stvari za prodaju" //tekst se ispisuje redosledom kako je i napisano, dakle u ovom slucaju pre sledeceg choicea
             choice "Kupi bananu":
-                add banana              // dodaje item zvani banana u inventory
-                go ime_lokacije //ili scene ili scenarija
+                add banana                                                          // dodaje item zvani banana u inventory
+                go lokacija.scenario                                                //ili scene ako ocemo to scene ili scene.lokacija ako ocemo do nove lokacije, ova sintaksa se koristi za mesta van scope ovog scenarija, npr scenario van ove lokacije
             choice "Kupi mac":
                 add sword
-                go null  //ne sme biti null
-            choice "Predaj medaljon" if has medaljon:               // opcija se pojavljuje samo ako igrac ispunjava uslov (u ovom slucaju da ima odredjeni item)
-                go tajni_podrum
+                go null                                                         //null znaci kraj igre
+            choice "Predaj medaljon" if has medaljon:                                           // opcija se pojavljuje samo ako igrac ispunjava uslov (u ovom slucaju da ima odredjeni item)
+                go tajni_podrum //moze ova sintaksa ako je scenario u istoj lokacija kao scenario iz koje idemo
             choice "Vrati se u sumu":
                 ...
 
@@ -28,12 +28,12 @@ scene ime_scene:
                 go sruseni_podrum
             choice "Pokupi dragulj i zameni ga sa kamenom" if has kamen:
                 add dragulj
-                go ...
+                go end  //end znaci da je kraj igre
 
-            scenario sruseni_podrum:
+        scenario sruseni_podrum:
                 ...
 
-            scenario suma:
+        scenario suma:
                ...
 
 
@@ -41,5 +41,7 @@ scene ime_scene:
             else:
                 start scenario = suma
 
-    start location = lokacija1
+    start location = lokacija1 //pocetna lokacija scene je lokacija1
+
+start scene = scena1  //scena1 je pocetna scena igre
 

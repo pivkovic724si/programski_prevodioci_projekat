@@ -1,0 +1,51 @@
+program        -> declaration* EOF
+
+declaration    -> inventoryDecl | sceneDecl | stateDecl | statement
+sceneDecl      -> "scene" IDENTIFIER ":" NEWLINE INDENT
+                  sceneBody+ DEDENT
+sceneBody      -> inventoryDecl | stateDecl | locationDecl | statement
+
+locationDecl   -> "location" IDENTIFIER ":" NEWLINE INDENT locationBody+ DEDENT
+locationBody   -> inventoryDecl | stateDecl | scenarioDecl | statement
+
+scenarioDecl   -> "scenario" IDENTIFIER ":" NEWLINE INDENT scenarioBody+ DEDENT
+scenarioBody   -> choiceDecl | statement
+
+choiceDecl     -> "choice" STRING ("if" expression)? ":" body
+
+inventoryDecl  -> "inventory" ":" IDENTIFIER ( "," IDENTIFIER )* NEWLINE
+
+stateDecl      -> "states" ":" stateBody ("," stateBody)* NEWLINE
+stateBody      -> IDENTIFIER "=" expression
+
+statement      -> ifStmt | simpleStmt
+simpleStmt     -> startStmt | textStmt | addStmt | removeStmt | goStmt | assignStmt
+
+startStmt      -> "start" ("scene" | "location" | "scenario" ) "=" path NEWLINE
+
+ifStmt         -> "if" expression ":" body
+                 ( "else" ( ifStmt | ":" body ) )?
+textStmt       -> "text" expression NEWLINE
+addStmt        -> "add" IDENTIFIER (","IDENTIFIER )* NEWLINE
+removeStmt     -> "remove" IDENTIFIER (","IDENTIFIER )* NEWLINE
+goStmt         -> "go" ("end" | "prev" | path) NEWLINE
+assignStmt     -> IDENTIFIER "=" expression NEWLINE
+
+path           -> IDENTIFIER ("." IDENTIFIER)*
+
+body           -> NEWLINE INDENT statement* DEDENT     // uvučen blok
+               | simpleStmt                             // jedna naredba u istom redu
+
+expression     -> logic_or
+logic_or       -> logic_and ( "or" logic_and )*
+logic_and      -> equality ( "and" equality )*
+equality       -> comparison ( ( "!=" | "==" ) comparison )*
+comparison     -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
+term           -> factor ( ( "-" | "+" ) factor )*
+factor         -> unary ( ( "/" | "*" ) unary )*
+unary          -> ( "!" | "-" ) unary
+               | primary
+primary        -> "true" | "false" | "nil"
+               | NUMBER | STRING | IDENTIFIER
+               | "has" IDENTIFIER
+               | "(" expression ")"
