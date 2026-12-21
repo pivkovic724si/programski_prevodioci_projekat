@@ -17,6 +17,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     @Override
+    public Void visitSceneStmt(Stmt.Scene stmt){
+        return null;
+    }
+
+    @Override
     public Object visitLiteralExpr(Expr.Literal expr){
         return expr.value;
     }

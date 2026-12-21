@@ -73,7 +73,17 @@ public class OUAT {
     static void error (Token token, String message){
         if (token.type == TokenType.EOF){
             report(token.line," at end", message);
-        }else{
+        }
+        else if(token.type ==TokenType.INDENT){
+            report(token.line," at indentation", message);
+        }
+        else if(token.type ==TokenType.DEDENT){
+            report(token.line," at end of block",message);
+        }
+        else if(token.type ==TokenType.NEWLINE){
+            report(token.line," at end of line",message);
+        }
+        else{
             report(token.line, " at '" + token.lexeme + "'", message);
         }
 

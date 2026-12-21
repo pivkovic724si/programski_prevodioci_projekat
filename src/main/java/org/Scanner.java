@@ -1,9 +1,6 @@
 package org;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static org.TokenType.*;
 
@@ -13,6 +10,11 @@ class Scanner {
     private int start =0 ;
     private int current= 0;
     private int line = 1;
+
+    private static final int tab_space = 4;
+    private final Deque<Integer> indentStack = new ArrayDeque<>();
+    private boolean atLineStart = true;
+    private int parenDepth;
 
     private static final Map<String, TokenType> keywords;
 
@@ -49,16 +51,60 @@ class Scanner {
 
     Scanner(String source) {
         this.source = source;
+        indentStack.push(0);
     }
 
     List<Token> scanTokens(){
         while(!isAtEnd()){
+
+            if(atLineStart){
+                atLineStart = false;
+                indendation();
+                if(isAtEnd())break;
+            }
+
             start = current;
             scanToken();
         }
 
+        addNewLine();
+
+        while(indentStack.peek()>0){
+            indentStack.pop();
+            tokens.add(new Token (DEDENT,"",null,line));
+        }
+
         tokens.add(new Token(EOF,"",null,line));
         return tokens;
+    }
+
+    private void indendation(){
+        int width = 0;
+        while(true){
+            char c = peek();
+            if(c == ' ') width++;
+            else if(c == '\t') width+= tab_space;
+            else break;
+            advance();
+        }
+
+        if(isAtEnd() || peek() == '\n' || peek() == '\r' || (peek()=='/' && peekNext()=='/')) return;
+        if(parenDepth>0)return;
+
+        if(width > indentStack.peek()){
+            indentStack.push(width);
+            tokens.add(new Token(INDENT,"",null,line));
+            return;
+        }
+
+        while(width <indentStack.peek()){
+            indentStack.pop();
+            tokens.add(new Token(DEDENT,"",null,line));
+        }
+
+        if(width != indentStack.peek()){
+            OUAT.error(line, "Indentation doesnt match any oter block.");
+        }
     }
 
     private void scanToken(){
@@ -71,7 +117,6 @@ class Scanner {
             case ',': addToken(COMMA); break;
             case '.': addToken(DOT); break;
             case '-': addToken(MINUS); break;
-            case ';': addToken(SEMICOLON); break;
             case ':': addToken(COLON); break;
             case '+': addToken(PLUS); break;
             case '*': addToken(STAR); break;
@@ -92,7 +137,9 @@ class Scanner {
             case '\t':
                 break;
             case '\n':
+                if(parenDepth==0) addNewLine();
                 line++;
+                atLineStart = true;
                 break;
 
             case '"': string(); break;
@@ -105,7 +152,10 @@ class Scanner {
                     identifier();
                 }
                 else{
-                    OUAT.error(line, "Unexpected character '" + c + "'");
+                    if(c == ';')
+                        OUAT.error(line, "Unexpected character '" + c + "' (Use indentations instead)");
+                    else
+                        OUAT.error(line, "Unexpected character '" + c + "'");
                 }
 
                 break;
@@ -186,6 +236,13 @@ class Scanner {
 
     private char advance(){
         return source.charAt(current++);
+    }
+
+    private void addNewLine(){
+        if(tokens.isEmpty()) return;
+        TokenType last = tokens.get(tokens.size() -1).type;
+        if(last == NEWLINE || last == INDENT || last == DEDENT) return;
+        tokens.add(new Token(NEWLINE,"",null,line));
     }
 
     private void addToken(TokenType type){

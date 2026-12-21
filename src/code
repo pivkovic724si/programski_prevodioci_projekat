@@ -1,6 +1,12 @@
-var a = "lol";
-var b = 3;
 
-if b==3:
-text a;
+var a = "lmao"
+var b = 4
 
+if b == 3:
+    text a
+else if b == 4:
+    text "four"
+else:
+    text "other"
+
+if b > 1: text "lol"

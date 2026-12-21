@@ -18,6 +18,11 @@ class Parser {
     List<Stmt> parse() {
         List<Stmt> statements = new ArrayList<>();
         while(!isAtEnd()) {
+            if(check(DEDENT)) {
+                error(peek(),"Unexpected end of block");
+                advance();
+                continue;
+            }
             statements.add(declaration());
         }
 
@@ -43,7 +48,11 @@ class Parser {
     private Stmt statement(){
         if (match(IF)) return ifStatements();
         if (match(TEXT)) return printStatement();
-        if (match(LEFT_BRACE)) return new Stmt.Block(block());
+        if (check(INDENT)) {
+            error(peek(),"Unexpected indentation");
+            advance();
+            return new Stmt.Block(block());
+        }
 
         return expressionStatement();
     }
@@ -52,18 +61,33 @@ class Parser {
         Expr condition = expression();
         consume(COLON, "Expect ':' after if condition");
 
-        Stmt thenBranch = statement();
+        Stmt thenBranch = body();
         Stmt elseBranch = null;
         if(match(ELSE)){
-            elseBranch = statement();
+            if(match(IF)){
+                elseBranch = ifStatements();
+            }
+            else{
+                consume(COLON, "Expect ':' after else");
+                elseBranch = body();
+            }
         }
 
         return new Stmt.If(condition, thenBranch, elseBranch);
     }
 
+    private Stmt body(){
+        if(match(NEWLINE)){
+            consume(INDENT,"Expect an indented block after ':'.");
+            return new Stmt.Block(block());
+        }
+
+        return statement();
+    }
+
     private Stmt printStatement(){
         Expr value = expression();
-        consume(SEMICOLON, "Expect ';' after value.");
+        consume(NEWLINE, "Expect new line after value.");
         return new Stmt.Print(value);
     }
 
@@ -75,23 +99,23 @@ class Parser {
             initializer = expression();
         }
 
-        consume(SEMICOLON, "Expect ';' after variable declaration.");
+        consume(NEWLINE, "Expect new line after variable declaration.");
         return new Stmt.Var(name,initializer);
     }
 
     private Stmt expressionStatement(){
         Expr expr = expression();
-        consume(SEMICOLON, "Expect ';' after expression.");
+        consume(NEWLINE, "Expect new line after expression.");
         return new Stmt.Expression(expr);
     }
 
     private List<Stmt> block(){
         List<Stmt> statements = new ArrayList<>();
 
-        while(!check(RIGHT_BRACE) && !isAtEnd()) {
+        while(!check(DEDENT) && !isAtEnd()) {
             statements.add(declaration());
         }
-        consume(RIGHT_BRACE, "Expect '}' after block.");
+        consume(DEDENT, "Expect end of indented block.");
         return statements;
     }
 
@@ -260,10 +284,20 @@ class Parser {
     }
 
     private void synchronize(){
-        advance();
 
         while (!isAtEnd()){
-            if(previous().type ==  SEMICOLON) return;
+
+            if(check(DEDENT))return; //ako je kraj bloka neka ga samo block() zatvori
+            if(check(INDENT)){
+                skipBlock();
+                return;
+            }
+
+            advance();
+            if(previous().type ==  NEWLINE) {
+                if(check(INDENT)) skipBlock();
+                return;
+            }
 
             switch(peek().type){
                 case IF:
@@ -279,6 +313,15 @@ class Parser {
                 case END:
                     return;
             }
+        }
+    }
+
+    private void skipBlock(){
+        advance();
+        int depth = 1;
+        while(depth>0 && !isAtEnd()){
+            if(check(INDENT)) depth++;
+            else if(check(DEDENT)) depth--;
             advance();
         }
     }

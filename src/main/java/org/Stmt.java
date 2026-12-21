@@ -5,6 +5,7 @@ import java.util.List;
 abstract class Stmt{
     interface Visitor<R> {
     R visitIfStmt(If stmt);
+    R visitSceneStmt(Scene stmt);
     R visitBlockStmt(Block stmt);
     R visitExpressionStmt(Expression stmt);
     R visitPrintStmt(Print stmt);
@@ -25,6 +26,18 @@ abstract class Stmt{
     final Expr condition;
     final Stmt thenBranch;
     final Stmt elseBranch;
+ }
+    static class Scene extends Stmt {
+    Scene(Stmt body) {
+    this.body = body;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitSceneStmt(this);
+    }
+
+    final Stmt body;
  }
     static class Block extends Stmt {
     Block(List<Stmt> statements) {
