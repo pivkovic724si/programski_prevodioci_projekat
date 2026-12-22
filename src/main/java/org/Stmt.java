@@ -28,7 +28,8 @@ abstract class Stmt{
     final Stmt elseBranch;
  }
     static class Scene extends Stmt {
-    Scene(Stmt body) {
+    Scene(Token name, Stmt body) {
+    this.name = name;
     this.body = body;
     }
 
@@ -37,6 +38,7 @@ abstract class Stmt{
         return visitor.visitSceneStmt(this);
     }
 
+    final Token name;
     final Stmt body;
  }
     static class Block extends Stmt {

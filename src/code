@@ -1,12 +1,12 @@
 
 var a = "lmao" == "lmao"
-var b = 3
+var b = 5
 
 if b == 3:
     text a
 else if b == 4:
     text b
 else:
-    text "other"
+    text clock()
 
 if b > 1: text "lol"

@@ -1,12 +1,31 @@
 package org;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
-    private Environment environment = new Environment();
+    final Environment globals = new Environment();
+    private Environment environment = globals;
+
+    Interpreter() {
+        globals.define("clock", new OUATCallable(){
+
+            @Override
+            public int arity() {return 0;}
+
+            @Override
+            public Object call(Interpreter interpreter, List<Object> arguments){
+                return (double)System.currentTimeMillis()/1000.0;
+            }
+
+            @Override
+            public String toString(){return "<native fn>";}
+        });
+    }
 
     void interpret(List<Stmt> statements){
+
         try{
             for (Stmt statement: statements){
                 execute(statement);
@@ -212,6 +231,27 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
 
         return null;
+    }
+
+    @Override
+    public Object visitCallExpr(Expr.Call expr){
+        Object callee= evaluate(expr.callee);
+
+        List<Object> arguments = new ArrayList<>();
+        for(Expr argument : expr.arguments){
+            arguments.add(evaluate(argument));
+        }
+
+        if(!(callee instanceof OUATCallable)){
+            throw new RuntimeError(expr.paren, "Can only call functions and classes");
+        }
+
+        OUATCallable function = (OUATCallable) callee;
+        if(arguments.size() != function.arity()){
+            throw new RuntimeError(expr.paren, "Expected "+ function.arity()+
+                    " arguments but got " + arguments.size()+".");
+        }
+        return function.call(this,arguments);
     }
 
 
