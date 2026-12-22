@@ -9,6 +9,11 @@ class OUATFunction implements OUATCallable{
     }
 
     @Override
+    public String toString(){
+        return "<fn "+ declaration.name.lexeme+ ">";
+    }
+
+    @Override
     public int arity(){
         return declaration.params.size();
     }
