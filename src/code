@@ -2,6 +2,11 @@
 var a = "lmao" == "lmao"
 var b = 5
 
+scene kuca:
+    var c = 3
+
+    text c
+
 if b == 3:
     text a
 else if b == 4:

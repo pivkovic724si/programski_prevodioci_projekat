@@ -25,9 +25,10 @@ public class GenerateAst {
 
         defineAst(outputDir, "Stmt", Arrays.asList(
                 "If         : Expr condition, Stmt thenBranch, Stmt elseBranch",
-                "Scene      : Token name, Stmt body",
+                "Scene      : Token name, List<Stmt> body",
                 "Block      : List<Stmt> statements",
                 "Expression : Expr expression",
+                "Function   : Token name, List<Token> params, List<Stmt> body",
                 "Print      : Expr expression",
                 "Var        : Token name, Expr initializer"
         ));

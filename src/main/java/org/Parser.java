@@ -35,8 +35,11 @@ class Parser {
 
     private Stmt declaration(){
         try{
+            if (match(FUN)) return function("function");
             if (match(SCENE)) return sceneDeclaration();
             if (match(VAR)) return varDeclaration();
+
+
             //if (match(LOCATION)) return locationDeclaration();
 
             return statement();
@@ -47,6 +50,16 @@ class Parser {
     }
 
     private Stmt sceneDeclaration(){
+        Token name = consume(IDENTIFIER, "Expect scene name.");
+        consume(COLON, "Expect ':' after scene name.");
+        consume(NEWLINE,"Expect new line after scene declaration.");
+        consume(INDENT, "Expect indentation after scene declaration.");
+        List<Stmt> body = new ArrayList<>();
+        while(match(INVENTORY,LOCATION,STATES,VAR)){
+            body.add(body());
+        }
+
+
         return statement();
     }
 
@@ -103,6 +116,7 @@ class Parser {
         return statement();
     }
 
+
     private Stmt printStatement(){
         Expr value = expression();
         consume(NEWLINE, "Expect new line after value.");
@@ -114,6 +128,27 @@ class Parser {
         Expr expr = expression();
         consume(NEWLINE, "Expect new line after expression.");
         return new Stmt.Expression(expr);
+    }
+
+    private Stmt.Function function(String kind){
+        Token name = consume(IDENTIFIER,  "Expect " +" name.");
+        consume(LEFT_PAREN, "Expect '(' after "+kind+" name.");
+        List<Token> parameters = new ArrayList<>();
+        if(!check(RIGHT_PAREN)){
+            do {
+                if (parameters.size() >= 255){
+                    error(peek(),"Cant have more than 255 parameters.");
+                }
+                parameters.add(consume(IDENTIFIER, "Expect parameter name."));
+            }while(match(COMMA));
+        }
+        consume(RIGHT_PAREN, "Expect ')' after parameters.");
+
+        consume(COLON,"Expect ':' before "+kind+" body");
+        consume(NEWLINE,"Expect new line before body.");
+        consume(INDENT, "Expect indentation before body.");
+        List<Stmt> body = block();
+        return new Stmt.Function(name,parameters,body);
     }
 
     private List<Stmt> block(){
