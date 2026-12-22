@@ -36,6 +36,8 @@ path           -> IDENTIFIER ("." IDENTIFIER)*
 body           -> NEWLINE INDENT statement* DEDENT     // uvučen blok
                | simpleStmt                             // jedna naredba u istom redu
 
+arguments      -> expression ("," expression)* NEWLINE
+
 expression     -> logic_or
 logic_or       -> logic_and ( "or" logic_and )*
 logic_and      -> equality ( "and" equality )*
@@ -43,8 +45,8 @@ equality       -> comparison ( ( "!=" | "==" ) comparison )*
 comparison     -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
 term           -> factor ( ( "-" | "+" ) factor )*
 factor         -> unary ( ( "/" | "*" ) unary )*
-unary          -> ( "!" | "-" ) unary
-               | primary
+unary          -> ( "!" | "-" ) unary | call
+call           -> primary ("(" arguments? ")" )*
 primary        -> "true" | "false" | "nil"
                | NUMBER | STRING | IDENTIFIER
                | "has" IDENTIFIER
