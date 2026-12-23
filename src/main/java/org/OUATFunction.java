@@ -4,7 +4,7 @@ import java.util.List;
 
 class OUATFunction implements OUATCallable{
     private final Stmt.Function declaration;
-    LoxFunction(Stmt.Function declaration){
+    OUATFunction(Stmt.Function declaration){
         this.declaration = declaration;
     }
 

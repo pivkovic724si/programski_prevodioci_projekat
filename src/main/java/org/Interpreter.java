@@ -1,12 +1,17 @@
 package org;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     final Environment globals = new Environment();
     private Environment environment = globals;
+
+    final Map<String,OUATScene> scenes = new HashMap<>();
+    final Map<String,OUATLocation> locations = new HashMap<>();
 
     Interpreter() {
         globals.define("clock", new OUATCallable(){
@@ -92,8 +97,26 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     @Override
-    public Void visitSceneStmt(Stmt.Scene stmt){
+    public Void visitFunctionStmt(Stmt.Function stmt){
+        OUATFunction function = new OUATFunction(stmt);
+        environment.define(stmt.name.lexeme, function);
         return null;
+    }
+
+    @Override
+    public Void visitSceneStmt(Stmt.Scene stmt){
+        if(scenes.containsKey(stmt.name.lexeme)){
+            throw new RuntimeError(stmt.name,"Scene '"+stmt.name.lexeme+"' already exists.");
+        }
+        OUATScene scene = new OUATScene(stmt,new Environment(globals));
+        scenes.put(stmt.name.lexeme, scene);
+        scene.enter(this); //privremeno
+        return null;
+    }
+
+    @Override
+    public Void visitLocationStmt(Stmt.Location stmt){
+        throw new RuntimeError(stmt.name, "Location '"+stmt.name.lexeme+"' cant be accessed directly.");
     }
 
     @Override
@@ -252,6 +275,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
                     " arguments but got " + arguments.size()+".");
         }
         return function.call(this,arguments);
+    }
+
+    @Override
+    public Object visitEnterExpr(Expr.Enter expr){
+       return null;
     }
 
 

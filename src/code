@@ -3,15 +3,12 @@ var a = "lmao" == "lmao"
 var b = 5
 
 scene kuca:
-    var c = 3
+    text "mracna suma"
 
-    text c
+    location lok2:
+        text "druga lok"
+    location lok2:
+        text "error?"
 
-if b == 3:
-    text a
-else if b == 4:
-    text b
-else:
-    text clock()
 
-if b > 1: text "lol"
+

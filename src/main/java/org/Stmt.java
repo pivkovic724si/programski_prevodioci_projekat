@@ -6,6 +6,7 @@ abstract class Stmt{
     interface Visitor<R> {
     R visitIfStmt(If stmt);
     R visitSceneStmt(Scene stmt);
+    R visitLocationStmt(Location stmt);
     R visitBlockStmt(Block stmt);
     R visitExpressionStmt(Expression stmt);
     R visitFunctionStmt(Function stmt);
@@ -29,9 +30,10 @@ abstract class Stmt{
     final Stmt elseBranch;
  }
     static class Scene extends Stmt {
-    Scene(Token name, Stmt body) {
+    Scene(Token name, List<Stmt> statements, List<Stmt.Location> locations) {
     this.name = name;
-    this.body = body;
+    this.statements = statements;
+    this.locations = locations;
     }
 
     @Override
@@ -40,7 +42,22 @@ abstract class Stmt{
     }
 
     final Token name;
-    final Stmt body;
+    final List<Stmt> statements;
+    final List<Stmt.Location> locations;
+ }
+    static class Location extends Stmt {
+    Location(Token name, List<Stmt> body) {
+    this.name = name;
+    this.body = body;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitLocationStmt(this);
+    }
+
+    final Token name;
+    final List<Stmt> body;
  }
     static class Block extends Stmt {
     Block(List<Stmt> statements) {

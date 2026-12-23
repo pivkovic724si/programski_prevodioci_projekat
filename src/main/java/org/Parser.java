@@ -49,20 +49,54 @@ class Parser {
         }
     }
 
-    private Stmt sceneDeclaration(){
-        Token name = consume(IDENTIFIER, "Expect scene name.");
-        consume(COLON, "Expect ':' after scene name.");
-        consume(NEWLINE,"Expect new line after scene declaration.");
-        consume(INDENT, "Expect indentation after scene declaration.");
-        List<Stmt> body = new ArrayList<>();
-        while(match(INVENTORY,LOCATION,STATES,VAR)){
-            body.add(body());
+    private Stmt.Function function(String kind){
+        Token name = consume(IDENTIFIER,  "Expect " +" name.");
+        consume(LEFT_PAREN, "Expect '(' after "+kind+" name.");
+        List<Token> parameters = new ArrayList<>();
+        if(!check(RIGHT_PAREN)){
+            do {
+                if (parameters.size() >= 255){
+                    error(peek(),"Cant have more than 255 parameters.");
+                }
+                parameters.add(consume(IDENTIFIER, "Expect parameter name."));
+            }while(match(COMMA));
         }
+        consume(RIGHT_PAREN, "Expect ')' after parameters.");
 
-
-        return statement();
+        consume(COLON,"Expect ':' before "+kind+" body");
+        consume(NEWLINE,"Expect new line before body.");
+        consume(INDENT, "Expect indentation before body.");
+        List<Stmt> body = block();
+        return new Stmt.Function(name,parameters,body);
     }
 
+    private Stmt sceneDeclaration(){
+        Token name = placeIndentCheck("scene");
+        List<Stmt> statements = new ArrayList<>();
+        List<Stmt.Location> locations = new ArrayList<>();
+
+        while(!check(DEDENT) && !isAtEnd()) {
+            try{
+                if(match(LOCATION)) locations.add(locationDeclaration());
+
+                else statements.add(statement());
+            }
+            catch(ParseError error){
+
+                synchronize();
+            }
+
+        }
+        consume(DEDENT, "Expect end of indented block.");
+       return new Stmt.Scene(name,statements,locations);
+    }
+
+    private Stmt.Location locationDeclaration(){
+        Token name =  placeIndentCheck("location");
+        List<Stmt> body = block();
+
+        return new Stmt.Location(name,body);
+    }
 
     private Stmt varDeclaration(){
         Token name = consume(IDENTIFIER,  "Expect variable name.");
@@ -116,6 +150,15 @@ class Parser {
         return statement();
     }
 
+    private Token placeIndentCheck(String type){
+        Token name = consume(IDENTIFIER, "Expect "+type+" name.");
+        consume(COLON, "Expect ':' after "+type+" name.");
+        consume(NEWLINE,"Expect new line after "+ type+" declaration.");
+        consume(INDENT, "Expect indentation after "+type+" declaration.");
+
+        return name;
+    }
+
 
     private Stmt printStatement(){
         Expr value = expression();
@@ -130,26 +173,7 @@ class Parser {
         return new Stmt.Expression(expr);
     }
 
-    private Stmt.Function function(String kind){
-        Token name = consume(IDENTIFIER,  "Expect " +" name.");
-        consume(LEFT_PAREN, "Expect '(' after "+kind+" name.");
-        List<Token> parameters = new ArrayList<>();
-        if(!check(RIGHT_PAREN)){
-            do {
-                if (parameters.size() >= 255){
-                    error(peek(),"Cant have more than 255 parameters.");
-                }
-                parameters.add(consume(IDENTIFIER, "Expect parameter name."));
-            }while(match(COMMA));
-        }
-        consume(RIGHT_PAREN, "Expect ')' after parameters.");
 
-        consume(COLON,"Expect ':' before "+kind+" body");
-        consume(NEWLINE,"Expect new line before body.");
-        consume(INDENT, "Expect indentation before body.");
-        List<Stmt> body = block();
-        return new Stmt.Function(name,parameters,body);
-    }
 
     private List<Stmt> block(){
         List<Stmt> statements = new ArrayList<>();
@@ -384,6 +408,8 @@ class Parser {
                 case GO:
                 case STATES:
                 case END:
+                case TEXT:
+                case VAR:
                     return;
             }
         }

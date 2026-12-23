@@ -7,6 +7,7 @@ abstract class Expr{
     R visitAssignExpr(Assign expr);
     R visitBinaryExpr(Binary expr);
     R visitCallExpr(Call expr);
+    R visitEnterExpr(Enter expr);
     R visitGroupingExpr(Grouping expr);
     R visitLiteralExpr(Literal expr);
     R visitLogicalExpr(Logical expr);
@@ -58,6 +59,18 @@ abstract class Expr{
     final Expr callee;
     final Token paren;
     final List<Expr> arguments;
+ }
+    static class Enter extends Expr {
+    Enter(Expr parent) {
+    this.parent = parent;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitEnterExpr(this);
+    }
+
+    final Expr parent;
  }
     static class Grouping extends Expr {
     Grouping(Expr expression) {

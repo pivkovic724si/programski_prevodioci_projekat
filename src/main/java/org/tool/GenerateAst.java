@@ -16,6 +16,7 @@ public class GenerateAst {
                 "Assign     : Token name, Expr value",
                 "Binary     : Expr left, Token operator, Expr right",
                 "Call       : Expr callee, Token paren, List<Expr> arguments",
+                "Enter      : Expr parent",
                 "Grouping   : Expr expression",
                 "Literal    : Object value",
                 "Logical    : Expr left, Token operator, Expr right",
@@ -25,7 +26,8 @@ public class GenerateAst {
 
         defineAst(outputDir, "Stmt", Arrays.asList(
                 "If         : Expr condition, Stmt thenBranch, Stmt elseBranch",
-                "Scene      : Token name, List<Stmt> body",
+                "Scene      : Token name, List<Stmt> statements, List<Stmt.Location> locations",
+                "Location   : Token name, List<Stmt> body",
                 "Block      : List<Stmt> statements",
                 "Expression : Expr expression",
                 "Function   : Token name, List<Token> params, List<Stmt> body",
