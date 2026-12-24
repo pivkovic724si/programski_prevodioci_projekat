@@ -1,14 +1,5 @@
-
-var a = "lmao" == "lmao"
-var b = 5
-
-scene kuca:
-    text "mracna suma"
-
-    location lok2:
-        text "druga lok"
-    location lok2:
-        text "error?"
-
-
-
+scene a:
+    if true:
+        text 1 +
+        text "ok"
+        text 2 +

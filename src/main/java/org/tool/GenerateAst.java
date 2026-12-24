@@ -27,7 +27,8 @@ public class GenerateAst {
         defineAst(outputDir, "Stmt", Arrays.asList(
                 "If         : Expr condition, Stmt thenBranch, Stmt elseBranch",
                 "Scene      : Token name, List<Stmt> statements, List<Stmt.Location> locations",
-                "Location   : Token name, List<Stmt> body",
+                "Location   : Token name, List<Stmt> body, List<Stmt.Scenario> scenarios",
+                "Scenario   : Token name, List<Stmt> body",
                 "Block      : List<Stmt> statements",
                 "Expression : Expr expression",
                 "Function   : Token name, List<Token> params, List<Stmt> body",

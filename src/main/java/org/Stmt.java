@@ -7,6 +7,7 @@ abstract class Stmt{
     R visitIfStmt(If stmt);
     R visitSceneStmt(Scene stmt);
     R visitLocationStmt(Location stmt);
+    R visitScenarioStmt(Scenario stmt);
     R visitBlockStmt(Block stmt);
     R visitExpressionStmt(Expression stmt);
     R visitFunctionStmt(Function stmt);
@@ -46,14 +47,30 @@ abstract class Stmt{
     final List<Stmt.Location> locations;
  }
     static class Location extends Stmt {
-    Location(Token name, List<Stmt> body) {
+    Location(Token name, List<Stmt> body, List<Stmt.Scenario> scenarios) {
+    this.name = name;
+    this.body = body;
+    this.scenarios = scenarios;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitLocationStmt(this);
+    }
+
+    final Token name;
+    final List<Stmt> body;
+    final List<Stmt.Scenario> scenarios;
+ }
+    static class Scenario extends Stmt {
+    Scenario(Token name, List<Stmt> body) {
     this.name = name;
     this.body = body;
     }
 
     @Override
     <R> R accept(Visitor<R> visitor) {
-        return visitor.visitLocationStmt(this);
+        return visitor.visitScenarioStmt(this);
     }
 
     final Token name;

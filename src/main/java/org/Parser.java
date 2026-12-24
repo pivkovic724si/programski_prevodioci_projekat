@@ -93,9 +93,35 @@ class Parser {
 
     private Stmt.Location locationDeclaration(){
         Token name =  placeIndentCheck("location");
-        List<Stmt> body = block();
+        List<Stmt> statements = new ArrayList<>();
+        List<Stmt.Scenario> scenarios = new ArrayList<>();
+        while(!check(DEDENT) && !isAtEnd()) {
+            try{
+                if(match(SCENARIO)) scenarios.add(scenarioDeclaration());
+                else statements.add(statement());
+            }
+            catch(ParseError error){
+                synchronize();
+            }
 
-        return new Stmt.Location(name,body);
+        }
+        consume(DEDENT, "Expect end of indented block.");
+        return new Stmt.Location(name,statements,scenarios);
+    }
+
+    private Stmt.Scenario scenarioDeclaration(){
+        Token name = placeIndentCheck("scenario");
+        List<Stmt> statements = new ArrayList<>();
+        while(!check(DEDENT) && !isAtEnd()) {
+            try{
+                statements.add(statement());
+            }
+            catch(ParseError error){
+                synchronize();
+            }
+        }
+        consume(DEDENT, "Expect end of indented block.");
+        return new Stmt.Scenario(name,statements);
     }
 
     private Stmt varDeclaration(){
@@ -179,7 +205,13 @@ class Parser {
         List<Stmt> statements = new ArrayList<>();
 
         while(!check(DEDENT) && !isAtEnd()) {
-            statements.add(declaration());
+            try{
+                statements.add(statement());
+            }
+            catch(ParseError error){
+                synchronize();
+            }
+
         }
         consume(DEDENT, "Expect end of indented block.");
         return statements;
