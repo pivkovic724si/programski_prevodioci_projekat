@@ -114,7 +114,8 @@ class Parser {
         List<Stmt> statements = new ArrayList<>();
         while(!check(DEDENT) && !isAtEnd()) {
             try{
-                statements.add(statement());
+                if(match(CHOICE)) statements.add(choiceDeclaration());
+                else statements.add(statement());
             }
             catch(ParseError error){
                 synchronize();
@@ -122,6 +123,17 @@ class Parser {
         }
         consume(DEDENT, "Expect end of indented block.");
         return new Stmt.Scenario(name,statements);
+    }
+
+    private Stmt.Choice choiceDeclaration(){
+        Token name = consume(STRING,  "Expect string name.");
+        Expr condition = null;
+        if(match(IF)) condition = expression();
+        consume(COLON,"Expect ':' after choice name");
+
+        Stmt statements = body();
+
+        return new Stmt.Choice(name,statements,condition);
     }
 
     private Stmt varDeclaration(){

@@ -8,6 +8,7 @@ abstract class Stmt{
     R visitSceneStmt(Scene stmt);
     R visitLocationStmt(Location stmt);
     R visitScenarioStmt(Scenario stmt);
+    R visitChoiceStmt(Choice stmt);
     R visitBlockStmt(Block stmt);
     R visitExpressionStmt(Expression stmt);
     R visitFunctionStmt(Function stmt);
@@ -75,6 +76,22 @@ abstract class Stmt{
 
     final Token name;
     final List<Stmt> body;
+ }
+    static class Choice extends Stmt {
+    Choice(Token name, Stmt body, Expr condition) {
+    this.name = name;
+    this.body = body;
+    this.condition = condition;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitChoiceStmt(this);
+    }
+
+    final Token name;
+    final Stmt body;
+    final Expr condition;
  }
     static class Block extends Stmt {
     Block(List<Stmt> statements) {

@@ -125,6 +125,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     @Override
+    public Void visitChoiceStmt(Stmt.Choice stmt) {
+        throw new RuntimeError(stmt.name, "Choice '"+stmt.name.lexeme+"' cant be accessed directly.");
+    }
+
+    @Override
     public Void visitIfStmt(Stmt.If stmt){
         if(isTruthy(evaluate(stmt.condition))){
             execute(stmt.thenBranch);

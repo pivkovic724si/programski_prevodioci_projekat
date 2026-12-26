@@ -29,6 +29,7 @@ public class GenerateAst {
                 "Scene      : Token name, List<Stmt> statements, List<Stmt.Location> locations",
                 "Location   : Token name, List<Stmt> body, List<Stmt.Scenario> scenarios",
                 "Scenario   : Token name, List<Stmt> body",
+                "Choice     : Token name, Stmt body, Expr condition",
                 "Block      : List<Stmt> statements",
                 "Expression : Expr expression",
                 "Function   : Token name, List<Token> params, List<Stmt> body",
