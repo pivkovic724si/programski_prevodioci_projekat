@@ -12,6 +12,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     final Map<String,OUATScene> scenes = new HashMap<>();
     final Map<String,OUATLocation> locations = new HashMap<>();
+    private List<Stmt.Choice> currentChoices = new ArrayList<>();
 
     Interpreter() {
         globals.define("clock", new OUATCallable(){
@@ -84,6 +85,10 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
     }
 
+    void emptyChoices(){
+        currentChoices.clear();
+    }
+
     @Override
     public Void visitBlockStmt(Stmt.Block stmt){
         executeBlock(stmt.statements, new Environment(environment));
@@ -126,7 +131,8 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitChoiceStmt(Stmt.Choice stmt) {
-        throw new RuntimeError(stmt.name, "Choice '"+stmt.name.lexeme+"' cant be accessed directly.");
+        currentChoices.add(stmt);
+        return null;
     }
 
     @Override

@@ -1,5 +1,5 @@
 scene a:
-    if true:
-        text 1 +
-        text "ok"
-        text 2 +
+    location lokacija:
+        scenario suma:
+            choice "Kuca":
+                text "usli ste u kucu"

@@ -20,7 +20,7 @@ class OUATScenario {
     }
 
     public void enter(Interpreter interpreter){
-
+        interpreter.emptyChoices();
         interpreter.executeBlock(declaration.body,environment);
     }
 
