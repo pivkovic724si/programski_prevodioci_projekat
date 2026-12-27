@@ -24,4 +24,7 @@ class OUATScenario {
         interpreter.executeBlock(declaration.body,environment);
     }
 
+    public Environment getEnvironment() {
+        return environment;
+    }
 }

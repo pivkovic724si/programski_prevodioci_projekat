@@ -34,7 +34,7 @@ class OUATLocation {
 
         interpreter.executeBlock(declaration.body,environment);
         if(startScenario != null){
-            startScenario.enter(interpreter);
+            interpreter.executeScenario(startScenario);
         }
 
     }

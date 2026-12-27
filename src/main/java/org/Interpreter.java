@@ -1,5 +1,8 @@
 package org;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -7,11 +10,12 @@ import java.util.Map;
 
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
+    BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+
     final Environment globals = new Environment();
     private Environment environment = globals;
 
     final Map<String,OUATScene> scenes = new HashMap<>();
-    final Map<String,OUATLocation> locations = new HashMap<>();
     private List<Stmt.Choice> currentChoices = new ArrayList<>();
 
     Interpreter() {
@@ -85,6 +89,43 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
     }
 
+    void executeScenario(OUATScenario scenario){
+        Environment previous = this.environment;
+        Map<Character,Stmt.Choice> choices = new HashMap<>();
+        int count = 0;
+        scenario.enter(this);
+        try{
+            this.environment = scenario.getEnvironment();
+            for(Stmt.Choice choice: currentChoices){
+                if(choice.condition==null || isTruthy(evaluate(choice.condition))){
+                    choices.put((char)('a'+count), choice);
+                    System.out.println((char)('a'+(count++)) +") "+choice.name.literal);
+                }
+            }
+            while(true){
+                String choice = reader.readLine();
+                if(choice==null) return;
+                if(choice.length()>1 || choice.length()==0){
+                    System.out.println("Invalid choice length:"+choice);
+                }
+                else if(choices.containsKey(choice.toLowerCase().charAt(0))){
+                    System.out.println("Chosen: " + choice);
+                    execute(choices.get(choice.charAt(0)).body);
+                    break;
+                }
+                else{
+                    System.out.println("Invalid choice: "+choice);
+                }
+            }
+
+        }catch(IOException e){
+            throw new RuntimeException("Unexpected input-reading error.");
+        }
+        finally{
+            this.environment = previous;
+        }
+    }
+
     void emptyChoices(){
         currentChoices.clear();
     }
@@ -143,6 +184,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         else if(stmt.elseBranch != null){
             execute(stmt.elseBranch);
         }
+        return null;
+    }
+
+    @Override
+    public Void visitGoStmt(Stmt.Go stmt){
         return null;
     }
 
@@ -293,10 +339,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return function.call(this,arguments);
     }
 
-    @Override
-    public Object visitEnterExpr(Expr.Enter expr){
-       return null;
-    }
+
 
 
 

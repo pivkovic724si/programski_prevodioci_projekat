@@ -150,13 +150,17 @@ class Parser {
 
     private Stmt statement(){
         if (match(IF)) return ifStatements();
+        return simpleStatement();
+    }
+
+    private Stmt simpleStatement(){
         if (match(TEXT)) return printStatement();
+        if (match(GO)) return goStatement();
         if (check(INDENT)) {
             error(peek(),"Unexpected indentation");
             advance();
             return new Stmt.Block(block());
         }
-
         return expressionStatement();
     }
 
@@ -179,24 +183,19 @@ class Parser {
         return new Stmt.If(condition, thenBranch, elseBranch);
     }
 
-    private Stmt body(){
-        if(match(NEWLINE)){
-            consume(INDENT,"Expect an indented block after ':'.");
-            return new Stmt.Block(block());
+    private Stmt goStatement(){
+        Token keyword = previous();
+        List<Token> arguments = new ArrayList<>();
+        if(match(END)) arguments.add(previous());
+        else if(match(PREV)) arguments.add(previous());
+        else if(match(IDENTIFIER)){
+            arguments.add(previous());
+            while(match(DOT)){
+                arguments.add(consume(IDENTIFIER, "Expect identifier after path."));
+            }
         }
-
-        return statement();
+        return new Stmt.Go(keyword,arguments);
     }
-
-    private Token placeIndentCheck(String type){
-        Token name = consume(IDENTIFIER, "Expect "+type+" name.");
-        consume(COLON, "Expect ':' after "+type+" name.");
-        consume(NEWLINE,"Expect new line after "+ type+" declaration.");
-        consume(INDENT, "Expect indentation after "+type+" declaration.");
-
-        return name;
-    }
-
 
     private Stmt printStatement(){
         Expr value = expression();
@@ -227,6 +226,23 @@ class Parser {
         }
         consume(DEDENT, "Expect end of indented block.");
         return statements;
+    }
+    private Stmt body(){
+        if(match(NEWLINE)){
+            consume(INDENT,"Expect an indented block after ':'.");
+            return new Stmt.Block(block());
+        }
+
+        return statement();
+    }
+
+    private Token placeIndentCheck(String type){
+        Token name = consume(IDENTIFIER, "Expect "+type+" name.");
+        consume(COLON, "Expect ':' after "+type+" name.");
+        consume(NEWLINE,"Expect new line after "+ type+" declaration.");
+        consume(INDENT, "Expect indentation after "+type+" declaration.");
+
+        return name;
     }
 
     private Expr assignment(){

@@ -1,5 +1,10 @@
 scene a:
-    location lokacija:
-        scenario suma:
-            choice "Kuca":
-                text "usli ste u kucu"
+    location l:
+        scenario s:
+            text "Prodavac te gleda."
+            choice "Kupi bananu":
+                text "x"
+            choice "Tajna opcija" if 1 == 2 or 1 ==1:
+                text "y"
+            choice "Odlazim":
+                text "z"

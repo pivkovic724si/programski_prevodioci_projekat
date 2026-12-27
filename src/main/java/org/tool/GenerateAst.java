@@ -16,7 +16,6 @@ public class GenerateAst {
                 "Assign     : Token name, Expr value",
                 "Binary     : Expr left, Token operator, Expr right",
                 "Call       : Expr callee, Token paren, List<Expr> arguments",
-                "Enter      : Expr parent",
                 "Grouping   : Expr expression",
                 "Literal    : Object value",
                 "Logical    : Expr left, Token operator, Expr right",
@@ -34,6 +33,7 @@ public class GenerateAst {
                 "Expression : Expr expression",
                 "Function   : Token name, List<Token> params, List<Stmt> body",
                 "Print      : Expr expression",
+                "Go         : Token keyword, List<Token> arguments",
                 "Var        : Token name, Expr initializer"
         ));
     }

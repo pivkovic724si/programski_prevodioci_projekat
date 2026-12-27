@@ -13,6 +13,7 @@ abstract class Stmt{
     R visitExpressionStmt(Expression stmt);
     R visitFunctionStmt(Function stmt);
     R visitPrintStmt(Print stmt);
+    R visitGoStmt(Go stmt);
     R visitVarStmt(Var stmt);
     }
     static class If extends Stmt {
@@ -144,6 +145,20 @@ abstract class Stmt{
     }
 
     final Expr expression;
+ }
+    static class Go extends Stmt {
+    Go(Token keyword, List<Token> arguments) {
+    this.keyword = keyword;
+    this.arguments = arguments;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitGoStmt(this);
+    }
+
+    final Token keyword;
+    final List<Token> arguments;
  }
     static class Var extends Stmt {
     Var(Token name, Expr initializer) {
