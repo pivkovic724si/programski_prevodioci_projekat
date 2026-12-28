@@ -3,10 +3,7 @@ package org;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
@@ -16,6 +13,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     private Environment environment = globals;
 
     final Map<String,OUATScene> scenes = new HashMap<>();
+    private OUATScene startScene = null;
     private List<Stmt.Choice> currentChoices = new ArrayList<>();
 
     Interpreter() {
@@ -40,9 +38,103 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
             for (Stmt statement: statements){
                 execute(statement);
             }
+            startGame();
         }catch (RuntimeError error) {
             OUAT.runtimeError(error);
         }
+    }
+
+    void startGame(){
+        if(startScene == null) return;
+        OUATScenario scenario = enterTarget(startScene,null);
+        ArrayDeque<OUATScenario> prevStack = new ArrayDeque<>();
+
+        while(true){
+            if(scenario == null) return;
+            System.out.println("---------- "+scenario.getDeclaration().name.lexeme+" ----------");
+            Go go = executeScenario(scenario);
+            if(go == null) continue;
+            if(go.arguments.get(0).type == TokenType.END ) return;
+            if(go.arguments.get(0).type == TokenType.PREV ){
+                if(prevStack.isEmpty()) return;
+                scenario = enterTarget(prevStack.pop(),scenario);
+                continue;
+            }
+            prevStack.push(scenario);
+            scenario = enterTarget(findTarget(go,scenario),scenario);
+
+        }
+    }
+
+    OUATScenario enterTarget(Object target, OUATScenario scenario){
+        OUATLocation location = (scenario == null) ? null : scenario.getParent();
+        OUATScene scene = (location ==null) ? null : location.getParent();
+
+        if(target instanceof OUATScene sc){
+            sc.runStatements(this);
+            OUATLocation loc = sc.getStartLocation();
+            if(loc == null) return null;
+            loc.runStatements(this);
+            return loc.getStartScenario();
+        }
+        if(target instanceof OUATLocation loc){
+            if(loc.getParent() != scene) loc.getParent().runStatements(this);
+            loc.runStatements(this);
+            return loc.getStartScenario();
+        }
+
+        OUATScenario scen = (OUATScenario)target;
+        OUATLocation loc = scen.getParent();
+        if(loc.getParent()!=scene) loc.getParent().runStatements(this);
+        if(loc != location) loc.runStatements(this);
+        return scen;
+    }
+
+    Object findTarget(Go go, OUATScenario scenario){
+        List<Token> path = go.arguments;
+        Token next = path.get(0);
+        OUATLocation location = scenario.getParent();
+        OUATScene scene = location.getParent();
+
+        if(location.getScenarios().containsKey(next.lexeme)){
+            if(path.size() >1){
+                throw new RuntimeError(path.get(1),"'"+next.lexeme+"' is a scenario, it has no children");
+            }
+            return location.getScenarios().get(next.lexeme);
+        }
+        if(scene.getLocations().containsKey(next.lexeme)){
+            return descendFromLocation(scene.getLocations().get(next.lexeme),path,1);
+        }
+        if(scenes.containsKey(next.lexeme)){
+            return descendFromScene(scenes.get(next.lexeme),path,1);
+        }
+
+        throw new RuntimeError(next,"Can't find '"+next.lexeme+"'.");
+    }
+
+    private Object descendFromScene(OUATScene scene, List<Token> path, int i){
+        if( i ==path.size()) return scene;
+        Token name = path.get(i);
+        OUATLocation location = scene.getLocations().get(name.lexeme);
+        if(location ==null){
+            throw new RuntimeError(name,
+                    "Scene '"+path.get(i-1).lexeme+ "' has no location '"+name.lexeme+"'.");
+        }
+        return descendFromLocation(location,path,i+1);
+    }
+
+    private Object descendFromLocation(OUATLocation location, List<Token> path, int i){
+        if(i==path.size()) return location;
+        Token name = path.get(i);
+        OUATScenario scenario = location.getScenarios().get(name.lexeme);
+        if(scenario==null){
+            throw new RuntimeError(name,
+                    "Location '"+path.get(i-1).lexeme+"' has no scenario '"+name.lexeme+"'.");
+        }
+        if(i+1 < path.size()){
+            throw new RuntimeError(path.get(i+1),"'"+name.lexeme+"' is a scenario, it has no children");
+        }
+        return scenario;
     }
 
     @Override
@@ -89,27 +181,39 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
     }
 
-    void executeScenario(OUATScenario scenario){
+    Go executeScenario(OUATScenario scenario){
         Environment previous = this.environment;
         Map<Character,Stmt.Choice> choices = new HashMap<>();
         int count = 0;
         scenario.enter(this);
         try{
             this.environment = scenario.getEnvironment();
+
             for(Stmt.Choice choice: currentChoices){
                 if(choice.condition==null || isTruthy(evaluate(choice.condition))){
                     choices.put((char)('a'+count), choice);
                     System.out.println((char)('a'+(count++)) +") "+choice.name.literal);
                 }
             }
+            if(choices.isEmpty()){
+                System.out.println("a) Go back");
+            }
             while(true){
                 String choice = reader.readLine();
-                if(choice==null) return;
-                if(choice.length()>1 || choice.length()==0){
-                    System.out.println("Invalid choice length:"+choice);
+                if(choice==null) {
+                    Token end = new Token(TokenType.END,"end",null,0);
+                    return new Go(List.of(end));
                 }
-                else if(choices.containsKey(choice.toLowerCase().charAt(0))){
-                    System.out.println("Chosen: " + choice);
+                if(choice.length()!= 1){
+                    System.out.println("Invalid choice length:"+choice);
+                    continue;
+                }
+                choice = choice.toLowerCase();
+                if(choices.isEmpty() && choice.charAt(0)=='a'){
+                    Token prev = new Token(TokenType.PREV, "prev",null,0);
+                    return new Go(List.of(prev));
+                }
+                if(choices.containsKey(choice.charAt(0))){
                     execute(choices.get(choice.charAt(0)).body);
                     break;
                 }
@@ -121,9 +225,13 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }catch(IOException e){
             throw new RuntimeException("Unexpected input-reading error.");
         }
+        catch(Go goArguments){
+            return goArguments;
+        }
         finally{
             this.environment = previous;
         }
+        return null;
     }
 
     void emptyChoices(){
@@ -156,7 +264,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
         OUATScene scene = new OUATScene(stmt,new Environment(globals));
         scenes.put(stmt.name.lexeme, scene);
-        scene.enter(this); //privremeno
+        if(startScene == null) startScene = scene;
         return null;
     }
 
@@ -189,7 +297,12 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitGoStmt(Stmt.Go stmt){
-        return null;
+        List<Token> arguments = new ArrayList<>();
+        if(stmt.arguments.size()>0){
+            arguments  = stmt.arguments;
+        }
+
+        throw new Go(arguments);
     }
 
     @Override

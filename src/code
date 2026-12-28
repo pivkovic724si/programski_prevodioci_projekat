@@ -1,10 +1,12 @@
 scene a:
     location l:
-        scenario s:
-            text "Prodavac te gleda."
-            choice "Kupi bananu":
-                text "x"
-            choice "Tajna opcija" if 1 == 2 or 1 ==1:
-                text "y"
-            choice "Odlazim":
-                text "z"
+        scenario A:
+            text "text"
+        scenario B:
+            choice "U C":
+                go C
+            choice "Nazad":
+                go prev
+        scenario C:
+            choice "Nazad":
+                go prev

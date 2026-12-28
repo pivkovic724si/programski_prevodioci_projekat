@@ -11,6 +11,7 @@ class Parser {
     private final List<Token> tokens;
     private int current = 0;
 
+
     Parser(List<Token> tokens) {
         this.tokens = tokens;
     }
@@ -36,6 +37,7 @@ class Parser {
     private Stmt declaration(){
         try{
             if (match(FUN)) return function("function");
+            if(match(STATES)) return statesDeclaration();
             if (match(SCENE)) return sceneDeclaration();
             if (match(VAR)) return varDeclaration();
 
@@ -68,6 +70,10 @@ class Parser {
         consume(INDENT, "Expect indentation before body.");
         List<Stmt> body = block();
         return new Stmt.Function(name,parameters,body);
+    }
+
+    private Stmt statesDeclaration(){
+
     }
 
     private Stmt sceneDeclaration(){
@@ -183,7 +189,7 @@ class Parser {
         return new Stmt.If(condition, thenBranch, elseBranch);
     }
 
-    private Stmt goStatement(){
+    private Stmt goStatement(){   // trenutno rusi program vas choicea
         Token keyword = previous();
         List<Token> arguments = new ArrayList<>();
         if(match(END)) arguments.add(previous());
@@ -194,6 +200,8 @@ class Parser {
                 arguments.add(consume(IDENTIFIER, "Expect identifier after path."));
             }
         }
+        if(arguments.isEmpty()) throw error(peek(), "Expect 'end', 'prev' or path.");
+        consume(NEWLINE, "Expect new line after go statement.");
         return new Stmt.Go(keyword,arguments);
     }
 

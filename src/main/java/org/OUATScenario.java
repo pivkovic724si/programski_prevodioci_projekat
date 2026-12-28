@@ -6,12 +6,13 @@ import java.util.Map;
 class OUATScenario {
 
     private final Environment environment;
-    private final Stmt.Scenario declaration;
+    private final  Stmt.Scenario declaration;
+    private final OUATLocation parent;
 
-
-    OUATScenario(Stmt.Scenario declaration, Environment environment) {
+    OUATScenario(Stmt.Scenario declaration, Environment environment, OUATLocation parent) {
         this.declaration = declaration;
         this.environment = environment;
+        this.parent = parent;
     }
 
     @Override
@@ -26,5 +27,12 @@ class OUATScenario {
 
     public Environment getEnvironment() {
         return environment;
+    }
+    public OUATLocation getParent() {
+        return parent;
+    }
+
+    public Stmt.Scenario getDeclaration() {
+        return declaration;
     }
 }

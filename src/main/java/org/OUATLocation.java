@@ -7,35 +7,48 @@ class OUATLocation {
     private final Environment environment;
     private final Stmt.Location declaration;
     private final Map<String, OUATScenario> scenarios = new HashMap<>();
+    private final OUATScene parent;
     private OUATScenario startScenario = null;
 
-    OUATLocation(Stmt.Location declaration, Environment environment) {
+    OUATLocation(Stmt.Location declaration, Environment environment,OUATScene parent) {
         this.declaration = declaration;
         this.environment = environment;
+        this.parent = parent;
         for(Stmt.Scenario scenario : declaration.scenarios){
             if(scenarios.containsKey(scenario.name.lexeme)){
                 throw new RuntimeError(scenario.name,
                         "Scenario '"+scenario.name.lexeme + "' already exists within this location.");
             }
 
-            OUATScenario scen = new OUATScenario(scenario, environment);
+            OUATScenario scen = new OUATScenario(scenario, environment, this);
             if (startScenario == null) startScenario = scen;
             scenarios.put(scenario.name.lexeme,scen);
 
         }
     }
 
+
+
+    public void runStatements(Interpreter interpreter){
+        interpreter.executeBlock(declaration.body,environment);
+    }
+    public OUATScenario getStartScenario(){
+        return startScenario;
+    }
+
+    public Map<String, OUATScenario> getScenarios() {
+        return scenarios;
+    }
+
+    public Stmt.Location getDeclaration() {
+        return declaration;
+    }
+
+    public OUATScene getParent() {
+        return parent;
+    }
     @Override
     public String toString(){
         return "<lc "+ declaration.name.lexeme+ ">";
-    }
-
-    public void enter(Interpreter interpreter){
-
-        interpreter.executeBlock(declaration.body,environment);
-        if(startScenario != null){
-            interpreter.executeScenario(startScenario);
-        }
-
     }
 }

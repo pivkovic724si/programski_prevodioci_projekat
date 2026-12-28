@@ -18,11 +18,26 @@ class OUATScene {
                         "Location '"+location.name.lexeme + "' already exists within this scene.");
             }
 
-            OUATLocation loc = new OUATLocation(location, new Environment(environment));
+            OUATLocation loc = new OUATLocation(location, new Environment(environment),this);
             if (startLocation == null) startLocation = loc;
             locations.put(location.name.lexeme,loc);
 
         }
+    }
+
+    public void runStatements(Interpreter interpreter){
+        interpreter.executeBlock(declaration.statements,environment);
+    }
+    public OUATLocation getStartLocation(){
+        return startLocation;
+    }
+
+    public Map<String, OUATLocation> getLocations() {
+        return locations;
+    }
+
+    public Stmt.Scene getDeclaration() {
+        return declaration;
     }
 
     @Override
@@ -30,12 +45,4 @@ class OUATScene {
         return "<sc "+ declaration.name.lexeme+ ">";
     }
 
-    public void enter(Interpreter interpreter){
-
-        interpreter.executeBlock(declaration.statements,environment);
-        if(startLocation != null){
-            startLocation.enter(interpreter);
-        }
-
-    }
 }
