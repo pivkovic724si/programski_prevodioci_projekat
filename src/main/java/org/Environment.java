@@ -42,4 +42,8 @@ class Environment {
     void define(String name, Object value){
         values.put(name,value);
     }
+
+    boolean exists(Token name){
+        return values.containsKey(name.lexeme);
+    }
 }

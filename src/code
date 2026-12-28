@@ -1,12 +1,15 @@
+inventory: jabuka(2)
+
 scene a:
     location l:
-        scenario A:
-            text "text"
-        scenario B:
-            choice "U C":
-                go C
-            choice "Nazad":
-                go prev
-        scenario C:
-            choice "Nazad":
-                go prev
+        scenario kuhinja:
+            choice "Uberi jabuku":
+                add jabuka
+            choice "Napravi pitu (3 jabuke)" if has jabuka(3):
+                remove jabuka(3)
+                add pita
+                text "Napravio si pitu."
+            choice "Pojedi jabuku" if has jabuka:
+                remove jabuka
+            choice "Kraj":
+                go end

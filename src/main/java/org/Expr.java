@@ -1,6 +1,6 @@
 package org;
 
-import java.util.List;
+import java.util.*;
 
 abstract class Expr{
     interface Visitor<R> {
@@ -12,6 +12,7 @@ abstract class Expr{
     R visitLogicalExpr(Logical expr);
     R visitUnaryExpr(Unary expr);
     R visitVariableExpr(Variable expr);
+    R visitHasExpr(Has expr);
     }
     static class Assign extends Expr {
     Assign(Token name, Expr value) {
@@ -124,6 +125,20 @@ abstract class Expr{
     }
 
     final Token name;
+ }
+    static class Has extends Expr {
+    Has(Token name, int number) {
+    this.name = name;
+    this.number = number;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitHasExpr(this);
+    }
+
+    final Token name;
+    final int number;
  }
 
     abstract <R> R accept(Visitor<R> visitor);

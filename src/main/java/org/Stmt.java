@@ -1,6 +1,6 @@
 package org;
 
-import java.util.List;
+import java.util.*;
 
 abstract class Stmt{
     interface Visitor<R> {
@@ -10,11 +10,14 @@ abstract class Stmt{
     R visitScenarioStmt(Scenario stmt);
     R visitChoiceStmt(Choice stmt);
     R visitStatesStmt(States stmt);
+    R visitInventoryStmt(Inventory stmt);
     R visitBlockStmt(Block stmt);
     R visitExpressionStmt(Expression stmt);
     R visitFunctionStmt(Function stmt);
     R visitPrintStmt(Print stmt);
     R visitGoStmt(Go stmt);
+    R visitAddStmt(Add stmt);
+    R visitRemoveStmt(Remove stmt);
     R visitVarStmt(Var stmt);
     }
     static class If extends Stmt {
@@ -96,9 +99,9 @@ abstract class Stmt{
     final Expr condition;
  }
     static class States extends Stmt {
-    States(Token name, Expr initializer) {
-    this.name = name;
-    this.initializer = initializer;
+    States(List<Token> names, List<Expr> initializers) {
+    this.names = names;
+    this.initializers = initializers;
     }
 
     @Override
@@ -106,8 +109,20 @@ abstract class Stmt{
         return visitor.visitStatesStmt(this);
     }
 
-    final Token name;
-    final Expr initializer;
+    final List<Token> names;
+    final List<Expr> initializers;
+ }
+    static class Inventory extends Stmt {
+    Inventory(Map<String,Integer> items) {
+    this.items = items;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitInventoryStmt(this);
+    }
+
+    final Map<String,Integer> items;
  }
     static class Block extends Stmt {
     Block(List<Stmt> statements) {
@@ -174,6 +189,30 @@ abstract class Stmt{
 
     final Token keyword;
     final List<Token> arguments;
+ }
+    static class Add extends Stmt {
+    Add(Map<String,Integer> items) {
+    this.items = items;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitAddStmt(this);
+    }
+
+    final Map<String,Integer> items;
+ }
+    static class Remove extends Stmt {
+    Remove(Map<String,Integer> items) {
+    this.items = items;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitRemoveStmt(this);
+    }
+
+    final Map<String,Integer> items;
  }
     static class Var extends Stmt {
     Var(Token name, Expr initializer) {

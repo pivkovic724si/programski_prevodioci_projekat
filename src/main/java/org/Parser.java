@@ -1,7 +1,9 @@
 package org;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.*;
 
 import static org.TokenType.*;
 
@@ -38,6 +40,7 @@ class Parser {
         try{
             if (match(FUN)) return function("function");
             if(match(STATES)) return statesDeclaration();
+            if(match(INVENTORY)) return inventoryDeclaration();
             if (match(SCENE)) return sceneDeclaration();
             if (match(VAR)) return varDeclaration();
 
@@ -73,7 +76,26 @@ class Parser {
     }
 
     private Stmt statesDeclaration(){
+        consume(COLON,  "Expect ':' after states declaration.");
+        List<Token> names = new ArrayList<>();
+        List <Expr> initializers = new ArrayList<>();
 
+        do{
+            Token name = consume(IDENTIFIER,  "Expect variable name.");
+            consume(EQUAL,"Expect '=' after identifier");
+            Expr initializer = expression();
+            names.add(name);
+            initializers.add(initializer);
+        }while(match(COMMA));
+        consume(NEWLINE, "Expect new line after states declaration.");
+        return new Stmt.States(names,initializers);
+    }
+
+    private Stmt inventoryDeclaration(){
+        consume(COLON, "Expect ':' after inventory declaration.");
+        Map<String,Integer> items = inventoryChange();
+        consume(NEWLINE, "Expect new line after inventory declaration.");
+        return new Stmt.Inventory(items);
     }
 
     private Stmt sceneDeclaration(){
@@ -162,6 +184,8 @@ class Parser {
     private Stmt simpleStatement(){
         if (match(TEXT)) return printStatement();
         if (match(GO)) return goStatement();
+        if(match(ADD)) return addStatement();
+        if(match(REMOVE)) return removeStatement();
         if (check(INDENT)) {
             error(peek(),"Unexpected indentation");
             advance();
@@ -203,6 +227,18 @@ class Parser {
         if(arguments.isEmpty()) throw error(peek(), "Expect 'end', 'prev' or path.");
         consume(NEWLINE, "Expect new line after go statement.");
         return new Stmt.Go(keyword,arguments);
+    }
+
+    private Stmt addStatement(){
+        Map<String,Integer> items = inventoryChange();
+        consume(NEWLINE, "Expect new line after add statement.");
+        return new  Stmt.Add(items);
+    }
+
+    private Stmt removeStatement(){
+        Map<String,Integer> items = inventoryChange();
+        consume(NEWLINE, "Expect new line after remove statement.");
+        return new Stmt.Remove(items);
     }
 
     private Stmt printStatement(){
@@ -251,6 +287,27 @@ class Parser {
         consume(INDENT, "Expect indentation after "+type+" declaration.");
 
         return name;
+    }
+
+    private Map<String,Integer> inventoryChange(){
+        Map<String,Integer>items= new HashMap<>();
+        do{
+            Token name = consume(IDENTIFIER,"Expect item name after inventory change declaration.");
+            Integer amount = checkItemNumber(name);
+            items.put(name.lexeme,items.getOrDefault(name.lexeme,0) + amount);
+        }while(match(COMMA));
+        return items;
+    }
+
+    private Integer checkItemNumber(Token token){
+        int amount = 1;
+        if(match(LEFT_PAREN)){
+            Double value = (Double) consume(NUMBER,"Expect amount after '(' .").literal;
+            if(value %1 !=0 || value <=0) error(token,"Expect a positive whole number as amount, not '"+value+"'");
+            amount = value.intValue();
+            consume(RIGHT_PAREN, "Expect ')' after amount.");
+        }
+        return amount;
     }
 
     private Expr assignment(){
@@ -383,11 +440,16 @@ class Parser {
         return expr;
     }
 
+
     private Expr primary(){
         if (match(FALSE)) return new Expr.Literal(false);
         if (match(TRUE)) return new Expr.Literal(true);
         if (match(NIL)) return new Expr.Literal(null);
-
+        if(match(HAS)) {
+            Token item = consume(IDENTIFIER, "Expect item name after 'has'.");
+            int amount = checkItemNumber(item);
+            return new Expr.Has(item,amount);
+        }
         if (match(NUMBER,STRING)){
             return new Expr.Literal(previous().literal);
         }

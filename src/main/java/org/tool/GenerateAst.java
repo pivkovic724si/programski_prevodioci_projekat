@@ -20,7 +20,8 @@ public class GenerateAst {
                 "Literal    : Object value",
                 "Logical    : Expr left, Token operator, Expr right",
                 "Unary      : Token operator, Expr right",
-                "Variable   : Token name"
+                "Variable   : Token name",
+                "Has        : Token name, int number"
         ));
 
         defineAst(outputDir, "Stmt", Arrays.asList(
@@ -29,12 +30,15 @@ public class GenerateAst {
                 "Location   : Token name, List<Stmt> body, List<Stmt.Scenario> scenarios",
                 "Scenario   : Token name, List<Stmt> body",
                 "Choice     : Token name, Stmt body, Expr condition",
-                "States     : Token name, Expr initializer",
+                "States     : List<Token> names, List<Expr> initializers",
+                "Inventory  : Map<String,Integer> items",
                 "Block      : List<Stmt> statements",
                 "Expression : Expr expression",
                 "Function   : Token name, List<Token> params, List<Stmt> body",
                 "Print      : Expr expression",
                 "Go         : Token keyword, List<Token> arguments",
+                "Add        : Map<String,Integer> items",
+                "Remove     : Map<String,Integer> items",
                 "Var        : Token name, Expr initializer"
         ));
     }
@@ -45,7 +49,7 @@ public class GenerateAst {
 
         writer.println("package org;");
         writer.println();
-        writer.println("import java.util.List;");
+        writer.println("import java.util.*;");
         writer.println();
         writer.println("abstract class "+ baseName +"{");
 

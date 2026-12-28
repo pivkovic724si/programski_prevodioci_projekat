@@ -12,6 +12,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     final Environment globals = new Environment();
     private Environment environment = globals;
 
+    final Map<String,Integer> inventory = new HashMap<>();
     final Map<String,OUATScene> scenes = new HashMap<>();
     private OUATScene startScene = null;
     private List<Stmt.Choice> currentChoices = new ArrayList<>();
@@ -258,6 +259,30 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     @Override
+    public Void visitStatesStmt(Stmt.States stmt){
+
+        for(int i= 0;i<stmt.names.size();i++){
+            Object value = evaluate(stmt.initializers.get(i));
+            if(environment.exists(stmt.names.get(i))){
+                throw new RuntimeError(stmt.names.get(i),"State '"+stmt.names.get(i).lexeme+"' already defined");
+            }
+            environment.define(stmt.names.get(i).lexeme, value);
+        }
+
+        return null;
+    }
+
+    @Override
+    public Void visitInventoryStmt(Stmt.Inventory stmt){
+        for(Map.Entry<String,Integer> entry : stmt.items.entrySet()){
+            String name =entry.getKey();
+            int amount = entry.getValue();
+            inventory.put(name,inventory.getOrDefault(name,0) + amount);
+        }
+        return null;
+    }
+
+    @Override
     public Void visitSceneStmt(Stmt.Scene stmt){
         if(scenes.containsKey(stmt.name.lexeme)){
             throw new RuntimeError(stmt.name,"Scene '"+stmt.name.lexeme+"' already exists.");
@@ -303,6 +328,33 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
 
         throw new Go(arguments);
+    }
+
+    @Override
+    public Void visitAddStmt(Stmt.Add stmt){
+        for(Map.Entry<String,Integer> entry : stmt.items.entrySet()){
+            String name =entry.getKey();
+            int amount = entry.getValue();
+            inventory.put(name,inventory.getOrDefault(name,0) + amount);
+        }
+        return null;
+    }
+
+    @Override
+    public Void visitRemoveStmt(Stmt.Remove stmt){
+        for(Map.Entry<String,Integer> entry : stmt.items.entrySet()){
+            String name =entry.getKey();
+            int amount = entry.getValue();
+            if(inventory.containsKey(name)){
+                if(inventory.get(name)-amount<=0){
+                    inventory.remove(name);
+                }
+                else{
+                    inventory.replace(name,inventory.get(name)-amount);
+                }
+            }
+        }
+        return null;
     }
 
     @Override
@@ -452,6 +504,10 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return function.call(this,arguments);
     }
 
+    @Override
+    public Boolean visitHasExpr(Expr.Has expr){
+        return inventory.getOrDefault(expr.name.lexeme, 0) >= expr.number;
+    }
 
 
 
