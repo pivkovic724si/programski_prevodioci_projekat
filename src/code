@@ -1,15 +1,14 @@
-inventory: jabuka(2)
+states: kidnapovan = false
 
 scene a:
     location l:
-        scenario kuhinja:
-            choice "Uberi jabuku":
-                add jabuka
-            choice "Napravi pitu (3 jabuke)" if has jabuka(3):
-                remove jabuka(3)
-                add pita
-                text "Napravio si pitu."
-            choice "Pojedi jabuku" if has jabuka:
-                remove jabuka
+        if kidnapovan:
+            start scenario = tamnica
+        scenario soba:
+            text "U sobi."
+            choice "Kraj":
+                go end
+        scenario tamnica:
+            text "U tamnici."
             choice "Kraj":
                 go end

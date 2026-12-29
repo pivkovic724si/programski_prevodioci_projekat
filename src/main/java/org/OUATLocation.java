@@ -30,10 +30,15 @@ class OUATLocation {
 
 
     public void runStatements(Interpreter interpreter){
+        interpreter.setCurrentSpace(this);
         interpreter.executeBlock(declaration.body,environment);
     }
     public OUATScenario getStartScenario(){
         return startScenario;
+    }
+
+    public void setStartScenario(OUATScenario startScenario) {
+        this.startScenario = startScenario;
     }
 
     public Map<String, OUATScenario> getScenarios() {

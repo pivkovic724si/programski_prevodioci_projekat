@@ -15,6 +15,7 @@ abstract class Stmt{
     R visitExpressionStmt(Expression stmt);
     R visitFunctionStmt(Function stmt);
     R visitPrintStmt(Print stmt);
+    R visitStartStmt(Start stmt);
     R visitGoStmt(Go stmt);
     R visitAddStmt(Add stmt);
     R visitRemoveStmt(Remove stmt);
@@ -175,6 +176,20 @@ abstract class Stmt{
     }
 
     final Expr expression;
+ }
+    static class Start extends Stmt {
+    Start(Token name, Token place) {
+    this.name = name;
+    this.place = place;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+        return visitor.visitStartStmt(this);
+    }
+
+    final Token name;
+    final Token place;
  }
     static class Go extends Stmt {
     Go(Token keyword, List<Token> arguments) {

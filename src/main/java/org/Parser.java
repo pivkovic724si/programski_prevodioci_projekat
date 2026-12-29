@@ -1,5 +1,6 @@
 package org;
 
+import java.lang.annotation.Target;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,8 @@ class Parser {
     private final List<Token> tokens;
     private int current = 0;
 
+    private enum Context {TOP,SCENE,LOCATION,SCENARIO,CHOICE}
+    private Context context = Context.TOP;
 
     Parser(List<Token> tokens) {
         this.tokens = tokens;
@@ -99,68 +102,94 @@ class Parser {
     }
 
     private Stmt sceneDeclaration(){
-        Token name = placeIndentCheck("scene");
+        Context previous = context;
+        context = Context.SCENE;
+        Token name;
         List<Stmt> statements = new ArrayList<>();
         List<Stmt.Location> locations = new ArrayList<>();
+        try {
+            name = placeIndentCheck("scene");
+            while (!check(DEDENT) && !isAtEnd()) {
+                try {
+                    if (match(LOCATION)) locations.add(locationDeclaration());
 
-        while(!check(DEDENT) && !isAtEnd()) {
-            try{
-                if(match(LOCATION)) locations.add(locationDeclaration());
+                    else statements.add(statement());
+                } catch (ParseError error) {
 
-                else statements.add(statement());
+                    synchronize();
+                }
             }
-            catch(ParseError error){
-
-                synchronize();
-            }
-
+        }
+          finally{
+            context = previous;
         }
         consume(DEDENT, "Expect end of indented block.");
        return new Stmt.Scene(name,statements,locations);
     }
 
     private Stmt.Location locationDeclaration(){
-        Token name =  placeIndentCheck("location");
+        Context previous = context;
+        context = Context.LOCATION;
         List<Stmt> statements = new ArrayList<>();
         List<Stmt.Scenario> scenarios = new ArrayList<>();
-        while(!check(DEDENT) && !isAtEnd()) {
-            try{
-                if(match(SCENARIO)) scenarios.add(scenarioDeclaration());
-                else statements.add(statement());
+        Token name;
+        try {
+            name =  placeIndentCheck("location");
+            while (!check(DEDENT) && !isAtEnd()) {
+                try {
+                    if (match(SCENARIO)) scenarios.add(scenarioDeclaration());
+                    else statements.add(statement());
+                } catch (ParseError error) {
+                    synchronize();
+                }
             }
-            catch(ParseError error){
-                synchronize();
-            }
-
+        }
+         finally{
+            context = previous;
         }
         consume(DEDENT, "Expect end of indented block.");
         return new Stmt.Location(name,statements,scenarios);
     }
 
     private Stmt.Scenario scenarioDeclaration(){
-        Token name = placeIndentCheck("scenario");
+        Context previous = context;
+        context = Context.SCENARIO;
         List<Stmt> statements = new ArrayList<>();
-        while(!check(DEDENT) && !isAtEnd()) {
-            try{
-                if(match(CHOICE)) statements.add(choiceDeclaration());
-                else statements.add(statement());
+        Token name;
+        try {
+            name = placeIndentCheck("scenario");
+            while (!check(DEDENT) && !isAtEnd()) {
+                try {
+                    if (match(CHOICE)) statements.add(choiceDeclaration());
+                    else statements.add(statement());
+                } catch (ParseError error) {
+                    synchronize();
+                }
+
             }
-            catch(ParseError error){
-                synchronize();
-            }
+        }
+        finally{
+            context = previous;
         }
         consume(DEDENT, "Expect end of indented block.");
         return new Stmt.Scenario(name,statements);
     }
 
     private Stmt.Choice choiceDeclaration(){
-        Token name = consume(STRING,  "Expect string name.");
-        Expr condition = null;
-        if(match(IF)) condition = expression();
-        consume(COLON,"Expect ':' after choice name");
-
-        Stmt statements = body();
-
+        Context previous = context;
+        context = Context.CHOICE;
+        Token name;
+        Expr condition =null;
+        Stmt statements;
+        try {
+            name = consume(STRING, "Expect string name.");
+            if (match(IF)) condition = expression();
+            consume(COLON, "Expect ':' after choice name");
+            statements = body();
+        }
+        finally {
+            context = previous;
+        }
         return new Stmt.Choice(name,statements,condition);
     }
 
@@ -183,6 +212,7 @@ class Parser {
 
     private Stmt simpleStatement(){
         if (match(TEXT)) return printStatement();
+        if(match(START)) return startStatement();
         if (match(GO)) return goStatement();
         if(match(ADD)) return addStatement();
         if(match(REMOVE)) return removeStatement();
@@ -213,9 +243,39 @@ class Parser {
         return new Stmt.If(condition, thenBranch, elseBranch);
     }
 
+    private Stmt startStatement(){
+        Token name = null;
+        Token place;
+        switch(peek().type){
+            case SCENE:
+                if(context != Context.TOP ) throw error(previous(),"Unexpected scope for start scene");
+                name = consume(SCENE,"Expect scene,location or scenario after start declaration");
+                break;
+            case LOCATION:
+                if(context != Context.SCENE ) throw error(previous(),"Unexpected scope for start location");
+                name = consume(LOCATION,"Expect scene,location or scenario after start declaration");
+                break;
+            case SCENARIO:
+                if(context != Context.LOCATION ) throw error(previous(),"Unexpected scope for start scenario");
+                name = consume(SCENARIO,"Expect scene,location or scenario after start declaration");
+                break;
+            default:
+                throw error(peek(),"Unexpected token after start declaration");
+        }
+        consume(EQUAL,"Expect equal after start declaration");
+        place = (consume(IDENTIFIER,"Expect identifier after start declaration"));
+
+        consume(NEWLINE,"Expect new line after start declaration");
+
+        return new Stmt.Start(name, place);
+    }
+
     private Stmt goStatement(){   // trenutno rusi program vas choicea
+        if(context != Context.CHOICE ) throw error(previous(),"Unexpected scope for go statement");
+
         Token keyword = previous();
         List<Token> arguments = new ArrayList<>();
+
         if(match(END)) arguments.add(previous());
         else if(match(PREV)) arguments.add(previous());
         else if(match(IDENTIFIER)){
@@ -230,12 +290,16 @@ class Parser {
     }
 
     private Stmt addStatement(){
+        if(context != Context.CHOICE ) throw error(previous(),"Unexpected scope for go statement");
+
         Map<String,Integer> items = inventoryChange();
         consume(NEWLINE, "Expect new line after add statement.");
         return new  Stmt.Add(items);
     }
 
     private Stmt removeStatement(){
+        if(context != Context.CHOICE ) throw error(previous(),"Unexpected scope for go statement");
+
         Map<String,Integer> items = inventoryChange();
         consume(NEWLINE, "Expect new line after remove statement.");
         return new Stmt.Remove(items);

@@ -26,10 +26,15 @@ class OUATScene {
     }
 
     public void runStatements(Interpreter interpreter){
+        interpreter.setCurrentSpace(this);
         interpreter.executeBlock(declaration.statements,environment);
     }
     public OUATLocation getStartLocation(){
         return startLocation;
+    }
+
+    public void setStartLocation(OUATLocation startLocation) {
+        this.startLocation = startLocation;
     }
 
     public Map<String, OUATLocation> getLocations() {

@@ -13,8 +13,9 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     private Environment environment = globals;
 
     final Map<String,Integer> inventory = new HashMap<>();
-    final Map<String,OUATScene> scenes = new HashMap<>();
-    private OUATScene startScene = null;
+    final Map<String,OUATScene> scenes = new LinkedHashMap<>();
+    private Object currentSpace = null;
+    private Token startScenePath = null;
     private List<Stmt.Choice> currentChoices = new ArrayList<>();
 
     Interpreter() {
@@ -46,7 +47,19 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     void startGame(){
-        if(startScene == null) return;
+        OUATScene startScene = null;
+        if(startScenePath != null){
+            startScene = scenes.get(startScenePath.lexeme);
+            if(startScene == null){
+                throw new RuntimeError(startScenePath,
+                        "Can't find scene '"+startScenePath.lexeme+"'");
+            }
+
+        }
+        else{
+            if(scenes.isEmpty())return;
+            startScene=scenes.values().iterator().next();
+        }
         OUATScenario scenario = enterTarget(startScene,null);
         ArrayDeque<OUATScenario> prevStack = new ArrayDeque<>();
 
@@ -289,7 +302,6 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
         OUATScene scene = new OUATScene(stmt,new Environment(globals));
         scenes.put(stmt.name.lexeme, scene);
-        if(startScene == null) startScene = scene;
         return null;
     }
 
@@ -316,6 +328,42 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
         else if(stmt.elseBranch != null){
             execute(stmt.elseBranch);
+        }
+        return null;
+    }
+
+    @Override
+    public Void visitStartStmt(Stmt.Start stmt){
+        switch(stmt.name.type){
+
+            case TokenType.SCENE:
+                if(currentSpace==null){
+                    startScenePath = stmt.place;
+                }
+                break;
+            case TokenType.LOCATION:
+                if(currentSpace instanceof OUATScene){
+                    OUATLocation location =(((OUATScene) currentSpace).getLocations().get(stmt.place.lexeme));
+                    if(location!=null) ((OUATScene) currentSpace).setStartLocation(location);
+                    else {
+                        throw new RuntimeError(stmt.place,
+                                "Scene '"+((OUATScene) currentSpace).getDeclaration().name.lexeme+"' has no location '" + stmt.place.lexeme + "'.");
+                    }
+                }
+                break;
+            case TokenType.SCENARIO:
+                if(currentSpace instanceof OUATLocation){
+                    OUATScenario scenario = ((OUATLocation) currentSpace).getScenarios().get(stmt.place.lexeme);
+                    if(scenario !=null) ((OUATLocation) currentSpace).setStartScenario(scenario);
+                    else{
+                        throw new RuntimeError(stmt.place,
+                                "Location '"+((OUATLocation) currentSpace).getDeclaration().name.lexeme+"' has no scenario '" + stmt.place.lexeme + "'.");
+                    }
+                }
+                break;
+            default:
+                throw new RuntimeError(stmt.name,"Unexpected start statement scope declaration");
+
         }
         return null;
     }
@@ -509,7 +557,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return inventory.getOrDefault(expr.name.lexeme, 0) >= expr.number;
     }
 
-
-
-
+    public void setCurrentSpace(Object currentSpace) {
+        this.currentSpace = currentSpace;
+    }
 }
