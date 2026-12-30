@@ -412,16 +412,6 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return null;
     }
 
-    @Override
-    public Void visitVarStmt(Stmt.Var stmt){
-        Object value =null;
-        if (stmt.initializer != null){
-            value = evaluate(stmt.initializer);
-        }
-
-        environment.define(stmt.name.lexeme, value);
-        return null;
-    }
 
     @Override
     public Object visitAssignExpr(Expr.Assign expr){
@@ -513,13 +503,14 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
                 checkNumberOperands(expr.operator,left,right);
                 return (double)left - (double)right;
             case PLUS:
+                if(left instanceof String || right instanceof String){
+                    return stringify(left) + stringify(right);
+                }
                 if(left instanceof Double && right instanceof Double){
                     return (double)left + (double)right;
                 }
-                if(left instanceof String && right instanceof String){
-                    return (String)left + (String)right;
-                }
-                throw new RuntimeError(expr.operator, "Operands must be two numbers or two strings.");
+                throw new RuntimeError(expr.operator,
+                        "Operands must be two numbers, or at least one must be a string.");
             case SLASH:
                 checkNumberOperands(expr.operator,left,right);
                 return (double)left / (double)right;

@@ -39,8 +39,7 @@ public class GenerateAst {
                 "Start      : Token name, Token place",
                 "Go         : Token keyword, List<Token> arguments",
                 "Add        : Map<String,Integer> items",
-                "Remove     : Map<String,Integer> items",
-                "Var        : Token name, Expr initializer"
+                "Remove     : Map<String,Integer> items"
         ));
     }
 

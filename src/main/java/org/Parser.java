@@ -45,10 +45,6 @@ class Parser {
             if(match(STATES)) return statesDeclaration();
             if(match(INVENTORY)) return inventoryDeclaration();
             if (match(SCENE)) return sceneDeclaration();
-            if (match(VAR)) return varDeclaration();
-
-
-            //if (match(LOCATION)) return locationDeclaration();
 
             return statement();
         } catch(ParseError error){
@@ -193,17 +189,6 @@ class Parser {
         return new Stmt.Choice(name,statements,condition);
     }
 
-    private Stmt varDeclaration(){
-        Token name = consume(IDENTIFIER,  "Expect variable name.");
-
-        Expr initializer = null;
-        if (match(EQUAL)){
-            initializer = expression();
-        }
-
-        consume(NEWLINE, "Expect new line after variable declaration.");
-        return new Stmt.Var(name,initializer);
-    }
 
     private Stmt statement(){
         if (match(IF)) return ifStatements();
@@ -341,7 +326,7 @@ class Parser {
             return new Stmt.Block(block());
         }
 
-        return statement();
+        return simpleStatement();
     }
 
     private Token placeIndentCheck(String type){
