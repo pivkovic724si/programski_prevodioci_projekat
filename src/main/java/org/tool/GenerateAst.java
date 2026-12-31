@@ -13,7 +13,6 @@ public class GenerateAst {
         }
         String outputDir = args[0];
         defineAst(outputDir, "Expr", Arrays.asList(
-                "Assign     : Token name, Expr value",
                 "Binary     : Expr left, Token operator, Expr right",
                 "Call       : Expr callee, Token paren, List<Expr> arguments",
                 "Grouping   : Expr expression",
@@ -33,7 +32,7 @@ public class GenerateAst {
                 "States     : List<Token> names, List<Expr> initializers",
                 "Inventory  : Map<String,Integer> items",
                 "Block      : List<Stmt> statements",
-                "Expression : Expr expression",
+                "Assign     : Token name, Expr value",
                 "Function   : Token name, List<Token> params, List<Stmt> body",
                 "Print      : Expr expression",
                 "Start      : Token name, Token place",

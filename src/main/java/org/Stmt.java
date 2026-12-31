@@ -12,7 +12,7 @@ abstract class Stmt{
     R visitStatesStmt(States stmt);
     R visitInventoryStmt(Inventory stmt);
     R visitBlockStmt(Block stmt);
-    R visitExpressionStmt(Expression stmt);
+    R visitAssignStmt(Assign stmt);
     R visitFunctionStmt(Function stmt);
     R visitPrintStmt(Print stmt);
     R visitStartStmt(Start stmt);
@@ -136,17 +136,19 @@ abstract class Stmt{
 
     final List<Stmt> statements;
  }
-    static class Expression extends Stmt {
-    Expression(Expr expression) {
-    this.expression = expression;
+    static class Assign extends Stmt {
+    Assign(Token name, Expr value) {
+    this.name = name;
+    this.value = value;
     }
 
     @Override
     <R> R accept(Visitor<R> visitor) {
-        return visitor.visitExpressionStmt(this);
+        return visitor.visitAssignStmt(this);
     }
 
-    final Expr expression;
+    final Token name;
+    final Expr value;
  }
     static class Function extends Stmt {
     Function(Token name, List<Token> params, List<Stmt> body) {

@@ -8,6 +8,7 @@ class OUATLocation {
     private final Stmt.Location declaration;
     private final Map<String, OUATScenario> scenarios = new HashMap<>();
     private final OUATScene parent;
+    private OUATScenario defaultStartScenario = null;
     private OUATScenario startScenario = null;
 
     OUATLocation(Stmt.Location declaration, Environment environment,OUATScene parent) {
@@ -21,7 +22,7 @@ class OUATLocation {
             }
 
             OUATScenario scen = new OUATScenario(scenario, environment, this);
-            if (startScenario == null) startScenario = scen;
+            if (defaultStartScenario == null) defaultStartScenario = scen;
             scenarios.put(scenario.name.lexeme,scen);
 
         }
@@ -30,8 +31,15 @@ class OUATLocation {
 
 
     public void runStatements(Interpreter interpreter){
+        startScenario = defaultStartScenario;
         interpreter.setCurrentSpace(this);
-        interpreter.executeBlock(declaration.body,environment);
+        try{
+            interpreter.executeBlock(declaration.body,environment);
+        }
+        finally{
+            interpreter.setCurrentSpace(null);
+        }
+
     }
     public OUATScenario getStartScenario(){
         return startScenario;

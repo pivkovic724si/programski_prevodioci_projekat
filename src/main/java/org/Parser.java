@@ -36,7 +36,7 @@ class Parser {
     }
 
     private Expr expression(){
-        return assignment();
+        return or();
     }
 
     private Stmt declaration(){
@@ -151,12 +151,19 @@ class Parser {
         Context previous = context;
         context = Context.SCENARIO;
         List<Stmt> statements = new ArrayList<>();
+        int choiceCount = 0;
         Token name;
         try {
             name = placeIndentCheck("scenario");
             while (!check(DEDENT) && !isAtEnd()) {
                 try {
-                    if (match(CHOICE)) statements.add(choiceDeclaration());
+                    if (match(CHOICE)){
+                        choiceCount++;
+                        if(choiceCount >26 ){
+                            error(previous(),"Scenarios can have up to 26 choices.");
+                        }
+                        statements.add(choiceDeclaration());
+                    }
                     else statements.add(statement());
                 } catch (ParseError error) {
                     synchronize();
@@ -206,7 +213,8 @@ class Parser {
             advance();
             return new Stmt.Block(block());
         }
-        return expressionStatement();
+        if(check(IDENTIFIER) && peekNext().type==EQUAL) return assignStatement();
+        throw error(peek(),"Expect a statement.");
     }
 
     private Stmt ifStatements(){
@@ -275,7 +283,7 @@ class Parser {
     }
 
     private Stmt addStatement(){
-        if(context != Context.CHOICE ) throw error(previous(),"Unexpected scope for go statement");
+        if(context != Context.CHOICE ) throw error(previous(),"Unexpected scope for add statement");
 
         Map<String,Integer> items = inventoryChange();
         consume(NEWLINE, "Expect new line after add statement.");
@@ -283,7 +291,7 @@ class Parser {
     }
 
     private Stmt removeStatement(){
-        if(context != Context.CHOICE ) throw error(previous(),"Unexpected scope for go statement");
+        if(context != Context.CHOICE ) throw error(previous(),"Unexpected scope for remove statement");
 
         Map<String,Integer> items = inventoryChange();
         consume(NEWLINE, "Expect new line after remove statement.");
@@ -296,14 +304,13 @@ class Parser {
         return new Stmt.Print(value);
     }
 
-
-    private Stmt expressionStatement(){
-        Expr expr = expression();
-        consume(NEWLINE, "Expect new line after expression.");
-        return new Stmt.Expression(expr);
+    private Stmt assignStatement(){
+        Token name = advance();
+        consume(EQUAL,"Expect '=' after assign.");
+        Expr value = expression();
+        consume(NEWLINE, "Expect new line after assign.");
+        return new Stmt.Assign(name, value);
     }
-
-
 
     private List<Stmt> block(){
         List<Stmt> statements = new ArrayList<>();
@@ -359,22 +366,6 @@ class Parser {
         return amount;
     }
 
-    private Expr assignment(){
-        Expr expr = or();
-
-        if(match(EQUAL)){
-            Token equals = previous();
-            Expr value = assignment();
-            if(expr instanceof Expr.Variable){
-                Token name = ((Expr.Variable)expr).name;
-                return new Expr.Assign(name, value);
-            }
-
-            error(equals, "Invalid assignment target.");
-        }
-
-        return expr;
-    }
 
     private Expr or(){
         Expr expr = and();
@@ -550,6 +541,11 @@ class Parser {
         return tokens.get(current);
     }
 
+    private Token peekNext(){
+        if(isAtEnd()) return peek();
+        return tokens.get(current+1);
+     }
+
     private Token previous(){
         return tokens.get(current-1);
     }
@@ -588,7 +584,8 @@ class Parser {
                 case STATES:
                 case END:
                 case TEXT:
-                case VAR:
+                case START:
+                case REMOVE:
                     return;
             }
         }

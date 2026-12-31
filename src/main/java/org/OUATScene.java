@@ -7,6 +7,7 @@ class OUATScene {
     private final Environment environment;
     private final Stmt.Scene declaration;
     private final Map<String, OUATLocation> locations = new HashMap<>();
+    private OUATLocation defaultStartLocation = null;
     private OUATLocation startLocation = null;
 
     OUATScene(Stmt.Scene declaration, Environment environment) {
@@ -19,15 +20,22 @@ class OUATScene {
             }
 
             OUATLocation loc = new OUATLocation(location, new Environment(environment),this);
-            if (startLocation == null) startLocation = loc;
+            if (defaultStartLocation == null) defaultStartLocation = loc;
             locations.put(location.name.lexeme,loc);
 
         }
     }
 
     public void runStatements(Interpreter interpreter){
+        startLocation = defaultStartLocation;
         interpreter.setCurrentSpace(this);
-        interpreter.executeBlock(declaration.statements,environment);
+        try{
+            interpreter.executeBlock(declaration.statements,environment);
+        }
+        finally{
+            interpreter.setCurrentSpace(null);
+        }
+
     }
     public OUATLocation getStartLocation(){
         return startLocation;
