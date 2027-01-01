@@ -260,13 +260,6 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
 
     @Override
-    public Void visitFunctionStmt(Stmt.Function stmt){
-        OUATFunction function = new OUATFunction(stmt);
-        environment.define(stmt.name.lexeme, function);
-        return null;
-    }
-
-    @Override
     public Void visitStatesStmt(Stmt.States stmt){
 
         for(int i= 0;i<stmt.names.size();i++){

@@ -33,7 +33,6 @@ public class GenerateAst {
                 "Inventory  : Map<String,Integer> items",
                 "Block      : List<Stmt> statements",
                 "Assign     : Token name, Expr value",
-                "Function   : Token name, List<Token> params, List<Stmt> body",
                 "Print      : Expr expression",
                 "Start      : Token name, Token place",
                 "Go         : Token keyword, List<Token> arguments",

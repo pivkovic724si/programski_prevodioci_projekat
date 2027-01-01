@@ -1,14 +1,20 @@
-states: kidnapovan = false
+states: zlato = 1, zlato = 2
 
 scene a:
     location l:
-        if kidnapovan:
-            start scenario = tamnica
-        scenario soba:
-            text "U sobi."
+        scenario s:
             choice "Kraj":
                 go end
-        scenario tamnica:
-            text "U tamnici."
+        scenario s:
+            choice "Kraj":
+                go end
+    location l:
+        scenario x:
+            choice "Kraj":
+                go end
+
+scene a:
+    location m:
+        scenario y:
             choice "Kraj":
                 go end

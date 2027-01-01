@@ -51,9 +51,20 @@ public class OUAT {
     private static void run(String source){
         Scanner scanner = new Scanner(source);
         List<Token> tokens = scanner.scanTokens();
+        System.out.println("==== TOKENS ====");
+        for(Token token : tokens){
+            printToken(token);
+        }
+        if(hadError) return;
         Parser parser = new Parser(tokens);
-       List<Stmt> statements = parser.parse();
+        List<Stmt> statements = parser.parse();
+        if(hadError) return;
 
+        System.out.println("==== AST ====");
+        System.out.println(new AstPrinter().print(statements));
+
+        System.out.println("==== SEMANTICS ====");
+        new Resolver().resolve(statements);
         if(hadError) return;
 
         interpreter.interpret(statements);
@@ -92,5 +103,9 @@ public class OUAT {
     static void runtimeError(RuntimeError error){
         System.err.println(error.getMessage()+ "\n[line " + error.token.line +"]");
         hadRuntimeError = true;
+    }
+
+    private static void printToken(Token token){
+        System.out.println("%-4d %-12s %s".formatted(token.line,token.type,token.lexeme));
     }
 }

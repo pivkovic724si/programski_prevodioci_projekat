@@ -41,7 +41,6 @@ class Parser {
 
     private Stmt declaration(){
         try{
-            if (match(FUN)) return function("function");
             if(match(STATES)) return statesDeclaration();
             if(match(INVENTORY)) return inventoryDeclaration();
             if (match(SCENE)) return sceneDeclaration();
@@ -51,27 +50,6 @@ class Parser {
             synchronize();
             return null;
         }
-    }
-
-    private Stmt.Function function(String kind){
-        Token name = consume(IDENTIFIER,  "Expect " +" name.");
-        consume(LEFT_PAREN, "Expect '(' after "+kind+" name.");
-        List<Token> parameters = new ArrayList<>();
-        if(!check(RIGHT_PAREN)){
-            do {
-                if (parameters.size() >= 255){
-                    error(peek(),"Cant have more than 255 parameters.");
-                }
-                parameters.add(consume(IDENTIFIER, "Expect parameter name."));
-            }while(match(COMMA));
-        }
-        consume(RIGHT_PAREN, "Expect ')' after parameters.");
-
-        consume(COLON,"Expect ':' before "+kind+" body");
-        consume(NEWLINE,"Expect new line before body.");
-        consume(INDENT, "Expect indentation before body.");
-        List<Stmt> body = block();
-        return new Stmt.Function(name,parameters,body);
     }
 
     private Stmt statesDeclaration(){
