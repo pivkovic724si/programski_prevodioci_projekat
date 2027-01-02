@@ -1,42 +1,41 @@
 program        -> declaration* EOF
 
-declaration    -> inventoryDecl | sceneDecl | stateDecl | statement
-sceneDecl      -> "scene" IDENTIFIER ":" NEWLINE INDENT
-                  sceneBody+ DEDENT
-sceneBody      -> inventoryDecl | stateDecl | locationDecl | statement
+declaration    -> stateDecl | inventoryDecl | sceneDecl | statement
+
+sceneDecl      -> "scene" IDENTIFIER ":" NEWLINE INDENT sceneBody+ DEDENT
+sceneBody      -> locationDecl | statement
 
 locationDecl   -> "location" IDENTIFIER ":" NEWLINE INDENT locationBody+ DEDENT
-locationBody   -> inventoryDecl | stateDecl | scenarioDecl | statement
+locationBody   -> scenarioDecl | statement
 
 scenarioDecl   -> "scenario" IDENTIFIER ":" NEWLINE INDENT scenarioBody+ DEDENT
 scenarioBody   -> choiceDecl | statement
 
-choiceDecl     -> "choice" STRING ("if" expression)? ":" body
+choiceDecl     -> "choice" STRING ( "if" expression )? ":" body
 
-inventoryDecl  -> "inventory" ":" IDENTIFIER ( "," IDENTIFIER )* NEWLINE
-
-stateDecl      -> "states" ":" stateBody ("," stateBody)* NEWLINE
+stateDecl      -> "states" ":" stateBody ( "," stateBody )* NEWLINE
 stateBody      -> IDENTIFIER "=" expression
 
-statement      -> ifStmt | simpleStmt
-simpleStmt     -> startStmt | textStmt | addStmt | removeStmt | goStmt | assignStmt
+inventoryDecl  -> "inventory" ":" item ( "," item )* NEWLINE
+item           -> IDENTIFIER ( "(" NUMBER ")" )?
 
-startStmt      -> "start" ("scene" | "location" | "scenario" ) "=" path NEWLINE
+
+statement      -> ifStmt | simpleStmt
+simpleStmt     -> textStmt | startStmt | goStmt | addStmt | removeStmt | assignStmt
 
 ifStmt         -> "if" expression ":" body
-                 ( "else" ( ifStmt | ":" body ) )?
+                  ( "else" ( ifStmt | ":" body ) )?
 textStmt       -> "text" expression NEWLINE
-addStmt        -> "add" IDENTIFIER (","IDENTIFIER )* NEWLINE
-removeStmt     -> "remove" IDENTIFIER (","IDENTIFIER )* NEWLINE
-goStmt         -> "go" ("end" | "prev" | path) NEWLINE
+startStmt      -> "start" ( "scene" | "location" | "scenario" ) "=" IDENTIFIER NEWLINE
+goStmt         -> "go" ( "end" | "prev" | path ) NEWLINE
+addStmt        -> "add" item ( "," item )* NEWLINE
+removeStmt     -> "remove" item ( "," item )* NEWLINE
 assignStmt     -> IDENTIFIER "=" expression NEWLINE
 
-path           -> IDENTIFIER ("." IDENTIFIER)*
+path           -> IDENTIFIER ( "." IDENTIFIER )*
 
 body           -> NEWLINE INDENT statement* DEDENT     // uvučen blok
-               | simpleStmt                             // jedna naredba u istom redu
-
-arguments      -> expression ("," expression)* NEWLINE
+               | simpleStmt                            // jedna naredba u istom redu
 
 expression     -> logic_or
 logic_or       -> logic_and ( "or" logic_and )*
@@ -46,8 +45,9 @@ comparison     -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
 term           -> factor ( ( "-" | "+" ) factor )*
 factor         -> unary ( ( "/" | "*" ) unary )*
 unary          -> ( "!" | "-" ) unary | call
-call           -> primary ("(" arguments? ")" )*
+call           -> primary ( "(" arguments? ")" )*
+arguments      -> expression ( "," expression )*
 primary        -> "true" | "false" | "nil"
                | NUMBER | STRING | IDENTIFIER
-               | "has" IDENTIFIER
+               | "has" item
                | "(" expression ")"

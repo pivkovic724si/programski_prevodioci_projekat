@@ -32,6 +32,19 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
             @Override
             public String toString(){return "<native fn>";}
         });
+
+        globals.define("random", new OUATCallable(){
+            @Override
+            public int arity() {return 2;}
+
+            @Override
+            public Object call(Interpreter interpreter, List<Object> arguments){
+                Random r =  new Random();
+                return (double)r.nextDouble();
+            }
+            @Override
+            public String toString(){return "<native fn 'random'>";}
+        });
     }
 
     void interpret(List<Stmt> statements){

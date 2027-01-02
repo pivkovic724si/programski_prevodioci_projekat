@@ -1,20 +1,95 @@
-states: zlato = 1, zlato = 2
+states: zlato = 10, kidnapovan = false, ime = "Lutalica", posete_pijaci = 0
+inventory: baklja, hleb(2)
 
-scene a:
-    location l:
-        scenario s:
-            choice "Kraj":
-                go end
-        scenario s:
-            choice "Kraj":
-                go end
-    location l:
-        scenario x:
-            choice "Kraj":
+start scene = selo          // pokazuje na scenu koja je deklarisana ispod
+
+scene selo:
+    text "Dobrodosao u selo, "+ ime +"."
+
+    location pijaca:
+        posete_pijaci = posete_pijaci + 1
+        text "Na pijaci si " + posete_pijaci + ". put."
+
+        scenario tezga:
+            text "'Dobrodosli, dobrodosli!' rece ni malo sumnjivi prodavac."
+            text "Imas " + zlato + " zlatnika."
+            choice "Kupi mac (5 zlatnika)" if zlato >= 5 and !has mac:
+                zlato = zlato - 5
+                add mac
+                text "Kupio si mac."
+            choice "Kupi tri jabuke (2 zlatnika)" if zlato >= 2:
+                zlato = zlato - 2
+                add jabuka(3)
+            choice "Pojedi jabuku" if has jabuka:
+                remove jabuka
+                text "Mmm, ukusno."
+            choice "Idi u kovacnicu":
+                go kovacnica
+            choice "Kreni u sumu":
+                go suma
+
+    location kovacnica:
+        if has mac:
+            start scenario = ostrenje
+        scenario pozdrav:
+            text "Kovac podize pogled sa nakovnja."
+            choice "Vrati se na pijacu":
+                go pijaca
+        scenario ostrenje:
+            text "'Lep mac. Da ga naostrim za 3 zlatnika?'"
+            choice "Naostri mac" if zlato >= 3:
+                zlato = zlato - 3
+                text "Mac je sada ostar."
+            choice "Vrati se na pijacu":
+                go pijaca
+
+scene suma:
+    start location = cistina
+
+    location staza:
+        scenario ulaz_u_sumu:
+            text "Staza vodi duboko u sumu."
+            choice "Nastavi":
+                go cistina
+
+    location cistina:
+        scenario razbojnici:
+            text "Razbojnici te opkoljavaju!"
+            if has mac:
+                text "Vadis mac."
+            else if zlato > 0:
+                text "Nudis im zlato."
+            else:
+                text "Nemas nista."
+            choice "Bori se" if has mac:
+                text "Pobedio si razbojnike!"
+                go pecina.ulaz
+            choice "Plati im 5 zlatnika" if zlato >= 5:
+                zlato = zlato - 5
+                go pecina
+            choice "Predaj se":
+                kidnapovan = true
+                go zamak.tamnica.celija
+            choice "Pobegni nazad":
+                go prev
+
+    location pecina:
+        scenario ulaz:
+            text "U pecini nesto svetluca."
+            choice "Uzmi dragulj" if has baklja:
+                add dragulj
+                go kraj_igre
+            choice "Vrati se":
+                go prev
+        scenario kraj_igre:
+            text "Nasao si dragulj. Pobeda!"
+            choice "Zavrsi igru":
                 go end
 
-scene a:
-    location m:
-        scenario y:
-            choice "Kraj":
+scene zamak:
+    location tamnica:
+        scenario celija:
+            text "Zarobljen si u celiji."
+            if kidnapovan: text "Strazar se smeje tvojoj nesreci."
+            choice "Otkljucaj vrata" if has kljuc:
                 go end
